@@ -18,7 +18,7 @@ const specifications = {
     ["updates", "appcast-linux-arm64.xml", "feed"],
   ],
   "windows-x64": [
-    ["nsis", "-setup.exe", "update"], ["msi", ".msi", "update"], ["portable", "-portable.zip", "download"],
+    ["nsis", "-setup.exe", "update"], ["portable", "-portable.zip", "download"],
     ["updates", "appcast-windows.xml", "feed"],
   ],
 };

@@ -39,10 +39,10 @@ function formatChecksums(entries) {
   return lines.map(({ line }) => `${line}\n`).join("");
 }
 
-// Every platform's files must be present, and nothing else.
-function releaseFiles({ version, tag, directory }) {
+// Selected platforms' files must be present, and nothing else.
+function releaseFiles({ version, tag, directory, platforms = releasePlatforms }) {
   if (tag !== `v${version}`) throw new Error(`Tag ${tag} does not match the VERSION file ${version}`);
-  const files = releasePlatforms.flatMap((platform) => releaseAssets(platform, version).map((spec) => spec.name));
+  const files = platforms.flatMap((platform) => releaseAssets(platform, version).map((spec) => spec.name));
   for (const name of files) requireFile(join(directory, name));
   const allowed = new Set([...files, CHECKSUMS_FILE]);
   for (const name of readdirSync(directory)) {
@@ -65,22 +65,29 @@ function existingDraft(releases, tag) {
   return matches[0];
 }
 
-function releaseNotes(version) {
+function releaseNotes(version, platforms = releasePlatforms) {
   const stem = `Winc-${version}`;
-  const arch = releaseAssets("linux-x64", version).find((asset) => asset.directory === "arch");
+  const set = new Set(platforms);
+  const rows = [];
+  if (set.has("macos-arm64")) rows.push(`| macOS · Apple silicon | \`${stem}-macos-arm64.dmg\` |`);
+  if (set.has("macos-x64")) rows.push(`| macOS · Intel | \`${stem}-macos-x64.dmg\` |`);
+  if (set.has("linux-x64")) {
+    rows.push(`| Linux · x86_64 | \`${stem}-linux-x64.AppImage\`, \`.deb\` or \`.rpm\` |`);
+    const arch = releaseAssets("linux-x64", version).find((asset) => asset.directory === "arch");
+    if (arch) rows.push(`| Arch Linux · x86_64 | \`${arch.name}\` |`);
+  }
+  if (set.has("linux-arm64")) rows.push(`| Linux · ARM64 | \`${stem}-linux-arm64.AppImage\`, \`.deb\` or \`.rpm\` |`);
+  if (set.has("windows-x64")) {
+    rows.push(`| Windows · x86_64 (Installer, auto-update) | \`${stem}-windows-x64-setup.exe\` |`);
+    rows.push(`| Windows · x86_64 (Portable) | \`${stem}-windows-x64-portable.zip\` |`);
+  }
   return `### ⏬ Download
 
 | Platform | Download |
 | --- | --- |
-| macOS · Apple silicon | \`${stem}-macos-arm64.dmg\` |
-| macOS · Intel | \`${stem}-macos-x64.dmg\` |
-| Linux · x86_64 | \`${stem}-linux-x64.AppImage\`, \`.deb\` or \`.rpm\` |
-| Linux · ARM64 | \`${stem}-linux-arm64.AppImage\`, \`.deb\` or \`.rpm\` |
-${arch ? `| Arch Linux · x86_64 | \`${arch.name}\` |\n` : ""}| Windows · x86_64 | \`${stem}-windows-x64-setup.exe\` |
-| Windows · x86_64 · MSI | \`${stem}-windows-x64.msi\` |
-| Windows · x86_64 · Portable | \`${stem}-windows-x64-portable.zip\` |
+${rows.join("\n")}
 
-Checksums are in \`SHA256SUMS\`. The signed \`appcast-*.xml\` files are the in-app update feeds deployed to winc.si.
+Checksums are in \`SHA256SUMS\`. Signed \`appcast-*.xml\` feeds enable in-app update checking directly from this repository's GitHub Releases.
 `;
 }
 
@@ -93,10 +100,13 @@ async function main() {
   const tag = value("--tag");
   const sha = value("--sha");
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("--sha must be an immutable Git commit");
+  const platforms = value("--platforms")
+    ? value("--platforms").split(",").map((p) => p.trim()).filter(Boolean)
+    : releasePlatforms;
   const repository = process.env.GH_REPO;
   const directory = value("--dir");
   const version = workspaceVersion(process.cwd());
-  const files = await assembleRelease({ version, tag, directory });
+  const files = await assembleRelease({ version, tag, directory, platforms });
   // A dry run exercises manifest/checksum generation without a GitHub write.
   if (args.includes("--dry-run")) {
     console.log(files.join("\n"));
@@ -113,17 +123,19 @@ async function main() {
     throw new Error(`draft contains assets outside this build; remove or reconcile them before retrying: ${unexpected.map(({ name }) => name).join(", ")}`);
   }
   if (!release) {
-    // The tag already exists and was verified above. An explicit target_commitish
-    // can require workflow-write permission, which GITHUB_TOKEN cannot grant.
+    // Upload to a draft first so partial uploads are never exposed, then publish atomically below.
     release = JSON.parse(gh(["api", "--method", "POST", `repos/${repository}/releases`, "--input", "-"], JSON.stringify({
       tag_name: tag, name: tag, draft: true,
-      prerelease: version.includes("-"), body: releaseNotes(version),
+      prerelease: version.includes("-"), body: releaseNotes(version, platforms),
     })));
   }
   gh(["release", "upload", tag, ...files.map((name) => join(directory, name)), "--repo", repository, "--clobber"]);
-  console.log(`Draft release ready: ${release.html_url}`);
+  const published = JSON.parse(gh(["api", "--method", "PATCH", `repos/${repository}/releases/${release.id}`, "--input", "-"], JSON.stringify({
+    draft: false,
+  })));
+  console.log(`Release published: ${published.html_url}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Draft release: ${release.html_url}\n\nBuilt from ${sha}; uploaded ${files.length} files.\n`);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Published release: ${published.html_url}\n\nBuilt from ${sha}; uploaded ${files.length} files.\n`);
   }
 }
 

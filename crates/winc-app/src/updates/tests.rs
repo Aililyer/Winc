@@ -203,10 +203,7 @@ fn release_appcast_matches_packages() {
     let xml =
         std::str::from_utf8(signed_part(&bytes, &key).expect("signed release appcast")).unwrap();
     #[cfg(windows)]
-    let packages = [
-        (Some("nsis"), "nsis", "windows-x64-setup.exe"),
-        (Some("msi"), "msi", "windows-x64.msi"),
-    ];
+    let packages = [(Some("nsis"), "nsis", "windows-x64-setup.exe")];
     #[cfg(all(not(windows), target_arch = "aarch64"))]
     let packages = [(None, "appimage", "linux-arm64.AppImage")];
     #[cfg(all(not(windows), not(target_arch = "aarch64")))]
