@@ -144,6 +144,12 @@ settings-background-fit-fill = 填充
 settings-background-fit-fit = 适应
 settings-background-fit-stretch = 拉伸
 settings-background-fit-tile = 平铺
+settings-file-icons = 文件图标
+settings-file-icons-vscode = VS Code Icons（彩色）
+settings-file-icons-winc = Winc（线条）
+settings-i18n-inline-hints = 多语言行内译文
+settings-i18n-status-off = i18n 关
+settings-i18n-hover-missing = 未找到当前语言的译文
 settings-background-none = 无
 settings-background-choose = 选择图片…
 settings-background-failed = 无法加载背景图片：{ $reason }
@@ -299,6 +305,8 @@ settings-full-tab-names-desc = 标签页显示完整的文件名，不截短
 settings-background-image-desc = 在窗口底层显示图片，会增加内存占用
 settings-background-opacity-desc = 数值越大，图片越明显
 settings-background-fit-desc = 图片与窗口比例不同时的铺放方式
+settings-file-icons-desc = 文件树与标签页使用的图标风格
+settings-i18n-inline-hints-desc = 非光标行将 t('key') 视觉替换为目标语言译文，光标移入该行时展开原 key
 settings-restore-window-desc = 新窗口沿用上次关闭时的大小和位置
 settings-animations-desc = 面板、弹出层和列表变化时播放过渡动画
 settings-smooth-scrolling-desc = 鼠标滚轮滚动时平滑地滑到位
@@ -415,6 +423,8 @@ settings-theme-used-when-light = 系统使用浅色外观时采用此主题
 
 ## 主题名称。
 
+settings-theme-name-vscode-light-modern = VS Code 浅色 (Light Modern)
+settings-theme-name-vscode-dark-modern = VS Code 深色 (Dark Modern)
 settings-theme-name-winc-day = Winc 晴昼
 settings-theme-name-winc-paper = Winc 宣纸
 settings-theme-name-sky = 晴空

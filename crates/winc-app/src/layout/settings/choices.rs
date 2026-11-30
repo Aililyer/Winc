@@ -13,6 +13,15 @@ pub fn background_fit_label(choice: winc_config::BackgroundFit) -> &'static str 
     }
 }
 
+/// 返回「文件图标」中选项 `choice` 的名字。
+pub fn file_icons_label(choice: winc_config::FileIconStyle) -> &'static str {
+    use winc_config::FileIconStyle::{VsCode, Winc};
+    match choice {
+        VsCode => t!("settings-file-icons-vscode"),
+        Winc => t!("settings-file-icons-winc"),
+    }
+}
+
 /// 返回「Markdown 预览正文宽度」中选项 `choice` 的名字。
 pub fn text_width_label(choice: winc_config::TextWidth) -> &'static str {
     use winc_config::TextWidth::{Full, Standard, Wide};

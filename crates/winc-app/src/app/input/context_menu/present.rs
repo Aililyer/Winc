@@ -421,6 +421,10 @@ impl App {
             MenuTarget::Zoom => zoom_menu(),
             MenuTarget::BackgroundImage => background_menu(),
             MenuTarget::BackgroundFit => background_fit_menu(),
+            MenuTarget::FileIcons => file_icons_menu(),
+            MenuTarget::I18nLanguage => {
+                i18n_language_menu(self.l10n.store.available_locales().len())
+            }
             MenuTarget::TextWidth => text_width_menu(),
             MenuTarget::SplitPreviewPosition => [false, true]
                 .into_iter()
@@ -997,6 +1001,7 @@ impl App {
                 | MenuTarget::Zoom
                 | MenuTarget::BackgroundImage
                 | MenuTarget::BackgroundFit
+                | MenuTarget::FileIcons
                 | MenuTarget::TextWidth
                 | MenuTarget::SplitPreviewPosition
                 | MenuTarget::DefaultLanguage
@@ -1024,6 +1029,7 @@ impl App {
             MenuTarget::Zoom => Some(Setting::Zoom),
             MenuTarget::BackgroundImage => Some(Setting::BackgroundImage),
             MenuTarget::BackgroundFit => Some(Setting::BackgroundFit),
+            MenuTarget::FileIcons => Some(Setting::FileIcons),
             MenuTarget::TextWidth => Some(Setting::TextWidth),
             MenuTarget::SplitPreviewPosition => Some(Setting::SplitPreviewPosition),
             MenuTarget::DefaultLanguage => Some(Setting::DefaultLanguage),
@@ -1385,6 +1391,19 @@ impl App {
             MenuCommand::BackgroundFit(i) => {
                 winc_config::BackgroundFit::ALL.get(i)
                     == Some(&self.config.ui_background_fit.unwrap_or_default())
+            }
+            MenuCommand::FileIcons(i) => {
+                winc_config::FileIconStyle::ALL.get(i)
+                    == Some(&self.config.ui_file_icons.unwrap_or_default())
+            }
+            MenuCommand::I18nToggle => self.l10n_enabled(),
+            MenuCommand::I18nLocale(i) => {
+                self.l10n
+                    .store
+                    .available_locales()
+                    .get(i)
+                    .map(String::as_str)
+                    == self.l10n.store.active_locale()
             }
             MenuCommand::RightClick(i) => {
                 winc_config::TerminalRightClick::ALL.get(i)

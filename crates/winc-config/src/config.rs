@@ -54,6 +54,12 @@ pub struct Config {
     pub ui_background_opacity: Option<f32>,
     /// 背景图片的显示方式，默认为填充。
     pub ui_background_fit: Option<BackgroundFit>,
+    /// 文件树和标签页使用的文件图标风格，默认为 `VS Code Icons`。
+    pub ui_file_icons: Option<FileIconStyle>,
+    /// 是否在编辑区启用多语言行内视觉替换提示，默认为开。
+    pub i18n_inline_hints: Option<bool>,
+    /// 多语言行内提示优先显示的语言标识（如 `zh-CN`、`en`）；未设置时跟随项目配置或自动选择。
+    pub i18n_display_language: Option<String>,
     /// 是否用系统的标题栏（配置中的 `"titleBarStyle": "native"`）。
     ///
     /// 写成 `"custom"` 或没写时，窗口按钮在 winc 的顶栏中绘制。只影响 macOS 以外的平台。
@@ -751,6 +757,21 @@ impl BackgroundFit {
         BackgroundFit::Stretch,
         BackgroundFit::Tile,
     ];
+}
+
+/// 文件树与标签页使用的文件图标风格。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FileIconStyle {
+    /// 精选 `vscode-icons` 彩色文件与语义文件夹图标。
+    #[default]
+    VsCode,
+    /// Winc 原生单色线性图标。
+    Winc,
+}
+
+impl FileIconStyle {
+    /// 全部选项，顺序与设置中菜单的顺序一致。
+    pub const ALL: [FileIconStyle; 2] = [FileIconStyle::VsCode, FileIconStyle::Winc];
 }
 
 /// 配色方案的选择。

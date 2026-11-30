@@ -51,6 +51,7 @@ const DOCUMENT: &[StatusKey] = &[
     StatusKey::Encoding,
     StatusKey::Indent,
     StatusKey::Language,
+    StatusKey::I18n,
 ];
 
 /// 图片预览组的项，按从左到右的顺序。
@@ -588,6 +589,17 @@ pub(super) fn draw_status(app: &mut App, frame: &mut Frame<'_>) {
                 clickable(StatusItem::Language),
             ),
         ]);
+        if !app.l10n.store.is_empty() {
+            let label = if app.l10n_enabled() {
+                match app.l10n.store.active_locale() {
+                    Some(loc) => format!("i18n: {loc}"),
+                    None => "i18n".to_owned(),
+                }
+            } else {
+                t!("settings-i18n-status-off").to_owned()
+            };
+            items.push((StatusKey::I18n, label, clickable(StatusItem::I18n)));
+        }
     } else if let Some(view) = doc.and_then(|d| d.hex.as_deref()) {
         // 十六进制视图：光标所在的偏移和选中的字节数；编码一项可以切回文本。
         let range = view.selection();

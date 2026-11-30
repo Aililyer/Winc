@@ -493,6 +493,7 @@ impl App {
             | Setting::Zoom
             | Setting::BackgroundImage
             | Setting::BackgroundFit
+            | Setting::FileIcons
             | Setting::TextWidth
             | Setting::SplitPreviewPosition
             | Setting::DefaultLanguage
@@ -523,6 +524,7 @@ impl App {
                     Setting::Zoom => MenuTarget::Zoom,
                     Setting::BackgroundImage => MenuTarget::BackgroundImage,
                     Setting::BackgroundFit => MenuTarget::BackgroundFit,
+                    Setting::FileIcons => MenuTarget::FileIcons,
                     Setting::TextWidth => MenuTarget::TextWidth,
                     Setting::SplitPreviewPosition => MenuTarget::SplitPreviewPosition,
                     Setting::DefaultLanguage => MenuTarget::DefaultLanguage,

@@ -53,6 +53,7 @@ impl App {
             editor,
             terminal: terminal::TerminalPanel::default(),
             run: terminal::run::RunConfigs::default(),
+            l10n: crate::app::l10n::L10nState::default(),
             store: crate::app::settings::Store {
                 saved_config: config.clone(),
                 config_path: None,

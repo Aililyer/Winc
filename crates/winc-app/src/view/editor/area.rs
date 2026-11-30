@@ -292,6 +292,7 @@ pub(super) fn draw_text_area(app: &mut App, frame: &mut Frame<'_>, index: usize)
     app.hits.folded = scratch.folded_hits;
     app.hits.long_lines = scratch.long_hits;
     app.hits.http_runs = scratch.http_hits;
+    app.hits.l10n_hints = scratch.l10n_regions;
     draw_sticky(app, frame, index);
     minimap::draw_minimap(app, frame, index);
     // 滚动条绘制在固定行的上层，使滚动条从上到下是完整的一条。
@@ -406,6 +407,10 @@ struct Scratch {
     long_hits: LineHits,
     /// `.http` 文件行号栏中发送请求的按钮及其所在的请求行。
     http_hits: LineHits,
+    /// 单行多语言调用扫描结果的复用缓冲。
+    l10n_matches: Vec<winc_l10n::CallMatch>,
+    /// 本帧绘制的多语言视觉替换译文或缺失 key 的命中区域。
+    l10n_regions: Vec<(Rect, String, bool)>,
     /// 主光标的位置；输入法候选框跟随该位置。
     ime_cursor: Option<Rect>,
     /// 主光标这一帧的绘制方式。
@@ -436,6 +441,8 @@ impl Scratch {
             folded_hits: Vec::new(),
             long_hits: Vec::new(),
             http_hits: Vec::new(),
+            l10n_matches: Vec::new(),
+            l10n_regions: Vec::new(),
             ime_cursor: None,
             caret: CaretDraw::default(),
         }

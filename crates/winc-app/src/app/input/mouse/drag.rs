@@ -103,6 +103,7 @@ impl App {
             self.update_terminal_link();
         }
         self.update_text_link();
+        self.update_l10n_hover(x, y);
         self.update_cursor_icon();
 
         self.end_stale_text_drag();

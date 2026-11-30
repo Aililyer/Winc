@@ -9,6 +9,7 @@ pub(super) mod cursors;
 pub(super) mod editing;
 pub(super) mod folding;
 mod hex;
+mod l10n;
 mod links;
 mod menu;
 mod scratch;

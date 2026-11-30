@@ -274,7 +274,7 @@ fn parse_color(text: &str) -> Option<Color> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{EMBER, WINC_DAY, WINC_NIGHT};
+    use crate::theme::EMBER;
 
     #[test]
     fn a_new_theme_file_reproduces_its_source_theme() {
@@ -295,7 +295,7 @@ mod tests {
         assert_eq!(theme.id, "my-theme");
         assert_eq!(theme.name, "my-theme");
         assert!(!theme.dark);
-        assert_eq!(theme.palette, WINC_DAY);
+        assert_eq!(theme.palette, crate::theme::VSCODE_LIGHT_MODERN);
     }
 
     #[test]
@@ -303,7 +303,7 @@ mod tests {
         let (theme, problems) = parse_theme("my-theme", r#"{"dark":true}"#).unwrap();
         assert!(problems.is_empty());
         assert!(theme.dark);
-        assert_eq!(theme.palette, WINC_NIGHT);
+        assert_eq!(theme.palette, crate::theme::VSCODE_DARK_MODERN);
     }
 
     #[test]
@@ -425,7 +425,7 @@ mod tests {
         }
         assert_eq!(theme.name, "my-theme");
         assert!(theme.dark);
-        let base = BuiltIn::by_id("winc-night").unwrap();
+        let base = BuiltIn::by_id("vscode-dark-modern").unwrap();
         assert_eq!(
             theme.palette,
             base.build(Tokens {
@@ -444,7 +444,7 @@ mod tests {
             assert!(problems.iter().any(|problem| problem.contains(path)));
         }
         assert!(!theme.dark);
-        assert_eq!(theme.palette, WINC_DAY);
+        assert_eq!(theme.palette, crate::theme::VSCODE_LIGHT_MODERN);
     }
 
     #[test]
@@ -464,7 +464,7 @@ mod tests {
         let (theme, problems) = parse_theme("my-theme", text).unwrap();
         assert!(problems.is_empty());
         assert_eq!(theme.name, "My paper");
-        let base = BuiltIn::by_id("winc-day").unwrap();
+        let base = BuiltIn::by_id("vscode-light-modern").unwrap();
         assert_eq!(
             theme.palette,
             base.build(Tokens {

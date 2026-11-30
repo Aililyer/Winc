@@ -210,6 +210,7 @@ impl ApplicationHandler<UserEvent> for App {
         self.watch_folder();
         self.watch_extra_folders();
         self.load_run_configs_for_window();
+        self.reload_l10n();
         self.restore_terminal_for_window();
         self.restore_sidebar_for_window();
 
@@ -535,6 +536,7 @@ impl App {
             | UserEvent::Reread
             | UserEvent::TreeScanned
             | UserEvent::RunConfigsLoaded
+            | UserEvent::L10nLoaded
             | UserEvent::TabsPrepared
             | UserEvent::Saved
             | UserEvent::Loaded

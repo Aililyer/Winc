@@ -35,6 +35,8 @@ impl Screen<'_> {
             folded_hits,
             long_hits,
             http_hits,
+            l10n_matches,
+            l10n_regions,
             ime_cursor,
             caret,
         } = scratch;
@@ -178,7 +180,7 @@ impl Screen<'_> {
             tokens.clear();
         }
         self.draw_whitespace(frame, &row);
-        let cells = self.draw_content(frame, &row, tokens);
+        let cells = self.draw_content(frame, &row, content, tokens, l10n_matches, l10n_regions);
         self.draw_line_ending(frame, &row);
         self.draw_tail(frame, &row, cells, (folded_hits, long_hits));
         self.draw_carets(frame, &row, ime_cursor, caret);
@@ -339,7 +341,15 @@ impl Screen<'_> {
     }
 
     /// 绘制文字，`tokens` 是本行的高亮结果；返回最后一段绘制到的单元格数。
-    fn draw_content(&self, frame: &mut Frame<'_>, row: &Row<'_>, tokens: &[Token]) -> usize {
+    fn draw_content(
+        &self,
+        frame: &mut Frame<'_>,
+        row: &Row<'_>,
+        content: &str,
+        tokens: &[Token],
+        l10n_matches: &mut Vec<winc_l10n::CallMatch>,
+        l10n_regions: &mut Vec<(Rect, String, bool)>,
+    ) -> usize {
         let (app, origin_x, tab_width, text_rect) =
             (self.app, self.origin_x, self.tab_width, self.text_rect);
         let (chars, breaks) = (row.chars, &row.breaks);
@@ -389,18 +399,147 @@ impl Screen<'_> {
                     tab_width,
                     text_rect,
                 ),
-                None => draw_glyphs(
+                None => {
+                    if let Some(cells) = self.draw_l10n_replaced(
+                        frame,
+                        row,
+                        content,
+                        tokens,
+                        l10n_matches,
+                        l10n_regions,
+                    ) {
+                        return cells;
+                    }
+                    draw_glyphs(
+                        app,
+                        frame,
+                        chars,
+                        tokens,
+                        row.x0,
+                        row.baseline,
+                        tab_width,
+                        text_rect,
+                    )
+                }
+            }
+        }
+    }
+
+    /// 视觉替换（Replace）模式：在非光标行且未被选区覆盖的普通代码行上，将 `t('key')` 中的
+    /// `'key'` 替换为目标语言的柔和提示译文；未找到译文时保留原 key 并画警告色下划线。
+    fn draw_l10n_replaced(
+        &self,
+        frame: &mut Frame<'_>,
+        row: &Row<'_>,
+        content: &str,
+        tokens: &[Token],
+        matches: &mut Vec<winc_l10n::CallMatch>,
+        regions: &mut Vec<(Rect, String, bool)>,
+    ) -> Option<usize> {
+        let app = self.app;
+        if !app.l10n_enabled()
+            || app.l10n.store.is_empty()
+            || row.truncated
+            || row.line == self.caret_line
+        {
+            return None;
+        }
+        // 选区覆盖本行时保持原始源码，确保选区高亮与编辑列完全对齐。
+        let line_end = row.line_start + row.chars.len();
+        let has_selection = std::iter::once(&self.selection)
+            .chain(self.extra)
+            .any(|s| !s.is_empty() && s.from() < line_end && s.to() > row.line_start);
+        if has_selection {
+            return None;
+        }
+        let store = &app.l10n.store;
+        winc_l10n::scan_line(content, &store.config().function_names, matches);
+        if matches.is_empty() {
+            return None;
+        }
+
+        let (chars, tab_width, text_rect) = (row.chars, self.tab_width, self.text_rect);
+        let p = &*app.palette;
+        let hint_font = Font::ui((app.fonts.code * 0.92).max(10.0));
+        let pad_x = 5.0;
+        let pill_bg = p.accent.alpha(if p.dark { 0.16 } else { 0.11 });
+
+        let mut x = row.x0;
+        let mut cursor = 0usize;
+
+        for hit in matches.iter() {
+            let start = hit.char_range.start.min(chars.len());
+            let end = hit.char_range.end.min(chars.len());
+            if start < cursor || start >= end {
+                continue;
+            }
+            if start > cursor {
+                let seg_cells = draw_glyph_run(
                     app,
                     frame,
-                    chars,
-                    tokens,
-                    row.x0,
+                    (chars, cursor..start, tokens),
+                    (x, 0),
                     row.baseline,
                     tab_width,
                     text_rect,
-                ),
+                );
+                x += seg_cells as f32 * self.cell;
             }
+
+            if let Some(translation) = store.lookup(&hit.key) {
+                let preview = store.format_inline(translation);
+                let text_w = frame.measure(hint_font, &preview);
+                let pill_w = text_w + 2.0 * pad_x;
+                let pill = Rect::new(x, row.y + 1.5, pill_w, (self.lh - 3.0).max(4.0));
+                if pill.right() >= text_rect.x && pill.x <= text_rect.right() {
+                    frame.rect_clipped(pill, 3.0, pill_bg, text_rect);
+                    frame.text(
+                        hint_font,
+                        (x + pad_x, row.baseline),
+                        &preview,
+                        p.accent,
+                        text_rect,
+                    );
+                    regions.push((pill.intersect(text_rect), hit.key.clone(), false));
+                }
+                x += pill_w;
+            } else {
+                let seg_cells = draw_glyph_run(
+                    app,
+                    frame,
+                    (chars, start..end, tokens),
+                    (x, 0),
+                    row.baseline,
+                    tab_width,
+                    text_rect,
+                );
+                let key_w = (seg_cells as f32 * self.cell).max(self.cell);
+                let underline_y = (row.baseline + 2.0).min(row.y + self.lh - 2.0);
+                let underline = Rect::new(x, underline_y, key_w, 1.5);
+                if underline.right() >= text_rect.x && underline.x <= text_rect.right() {
+                    frame.rect_clipped(underline, 0.5, p.warning, text_rect);
+                    let hit_rect = Rect::new(x, row.y, key_w, self.lh).intersect(text_rect);
+                    regions.push((hit_rect, hit.key.clone(), true));
+                }
+                x += key_w;
+            }
+            cursor = end;
         }
+
+        if cursor < chars.len() {
+            let tail_cells = draw_glyph_run(
+                app,
+                frame,
+                (chars, cursor..chars.len(), tokens),
+                (x, 0),
+                row.baseline,
+                tab_width,
+                text_rect,
+            );
+            x += tail_cells as f32 * self.cell;
+        }
+
+        Some(((x - row.x0).max(0.0) / self.cell.max(1.0)).ceil() as usize)
     }
 
     /// 按设置（`renderWhitespace`）绘制本行的空格和制表符。

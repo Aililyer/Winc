@@ -140,6 +140,11 @@ fn draw_tab_drop(app: &App, frame: &mut Frame<'_>) {
 /// 绘制顺序为：先绘制底色（[`base`]）和侧栏、顶栏、编辑区、状态栏，再绘制查找条、跳转条、
 /// 快速打开卡片、提示条等浮层；设置浮层打开时覆盖整个窗口并直接返回，其余情况最后绘制悬停提示。
 pub fn draw(app: &mut App, frame: &mut Frame<'_>) {
+    let icon_style = app.config.ui_file_icons.unwrap_or_default();
+    icons::with_file_icon_style(icon_style, || draw_inner(app, frame));
+}
+
+fn draw_inner(app: &mut App, frame: &mut Frame<'_>) {
     // 设置浮层出现、消失的动画期间，下方的窗口和卡片内容不变，用动画开始时保存的快照绘制。
     if settings::draw_cached(app, frame) || settings::draw_scrolling(app, frame) {
         return;
@@ -234,6 +239,7 @@ pub fn draw(app: &mut App, frame: &mut Frame<'_>) {
     }
 
     editor::hint::draw_name_hint(app, frame);
+    editor::hint::draw_l10n_hover(app, frame);
     workspace::tab_switch::draw(app, frame);
 
     draw_notices(app, frame);
@@ -717,6 +723,11 @@ fn draw_file_icon(
     file_name: &str,
     clip: Rect,
 ) -> f32 {
+    if icons::current_file_icon_style() == winc_config::FileIconStyle::VsCode
+        && icons::vscode::draw_file(frame, (x, cy), file_name, p.dark, clip)
+    {
+        return x + icons::FILE_WIDTH;
+    }
     let (glyph, color) = p.file_icon(file_name);
     // 不取整：文件图标均由线条构成，`cy` 本身落在半像素上（[`icon_center_y`]）；取整上沿会使图标
     // 比同一行的侧栏开关、修改圆点、加号低约半个像素。

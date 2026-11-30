@@ -21,6 +21,7 @@ winc-editor = { path = "crates/winc-editor" }
 winc-preview = { path = "crates/winc-preview" }
 winc-pty = { path = "crates/winc-pty" }
 winc-i18n = { path = "crates/winc-i18n" }
+winc-l10n = { path = "crates/winc-l10n" }
 winc-version = { path = "crates/winc-version" }
 winc-backend = { path = "crates/winc-backend" }
 winc-app = { path = "crates/winc-app" }

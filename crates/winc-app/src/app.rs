@@ -11,6 +11,7 @@ mod fields;
 pub(crate) mod git;
 pub(crate) mod hits;
 mod input;
+mod l10n;
 mod lifecycle;
 pub(crate) mod preview;
 mod release_notes;
@@ -387,6 +388,8 @@ pub enum UserEvent {
     LatexRc(Box<(DocumentId, PathBuf, String)>),
     /// 后台读好了运行配置。
     RunConfigsLoaded,
+    /// 后台读好了工作区多语言译文索引。
+    L10nLoaded,
     /// 后台读好了恢复标签要用的备份和文件信息。
     TabsPrepared,
     /// 后台读写完了状态文件：第几次请求，和文件里现在的状态。
@@ -1058,6 +1061,8 @@ pub struct App {
     pub(crate) terminal: terminal::TerminalPanel,
     /// 当前目录的运行配置。
     pub(crate) run: terminal::run::RunConfigs,
+    /// 当前目录的多语言（i18n）行内翻译索引与悬停状态。
+    pub(crate) l10n: l10n::L10nState,
     /// 当前生效的配置。
     pub config: Config,
     /// 配置与状态文件的写回：文件的路径、配置文件当前的内容和配置的版本号。
@@ -1332,6 +1337,7 @@ impl App {
             UserEvent::Reread => self.poll_rereads(),
             UserEvent::TreeScanned => self.poll_tree_scans(),
             UserEvent::RunConfigsLoaded => self.poll_run_configs(),
+            UserEvent::L10nLoaded => self.poll_l10n(),
             UserEvent::TabsPrepared => self.poll_prepared_tabs(),
             UserEvent::Saved => self.poll_saves(),
             UserEvent::Loaded => self.poll_loads(),

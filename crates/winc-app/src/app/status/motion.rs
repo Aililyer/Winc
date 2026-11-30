@@ -50,6 +50,8 @@ pub enum StatusKey {
     Indent,
     /// 语言。
     Language,
+    /// 多语言行内译文语言切换与开关。
+    I18n,
     /// 新版本提示。
     Update,
 }
