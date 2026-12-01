@@ -354,6 +354,7 @@ impl App {
         }
         self.update_window_title();
         self.remember_workspace();
+        self.reload_l10n();
     }
 
     /// 关闭目录并回到开始页；调用方须先关闭所有标签。
@@ -374,6 +375,7 @@ impl App {
         self.release_folder_lock();
         self.reset_folder_views();
         self.watch_folder();
+        self.reload_l10n();
         self.set_sidebar(false);
         self.focus = Focus::Editor;
         self.set_window_title(crate::layout::PRODUCT_NAME);

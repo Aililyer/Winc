@@ -25,15 +25,27 @@ pub fn parse_js_or_json(text: &str) -> HashMap<String, String> {
 }
 
 /// 从 JS/TS 模块源码中提取导出的根对象字面量（支持 `export default`、`module.exports =`、
-/// `export const xxx =` 以及 `defineLocale({ ... })` 等常见写法）。
+/// `export const xxx =`、`const xxx = { ... }; export default xxx;` 以及 `defineLocale({ ... })`）。
 pub fn parse_js_export(text: &str) -> HashMap<String, String> {
     let mut out = HashMap::new();
+    let mut locals: HashMap<String, HashMap<String, String>> = HashMap::new();
     let mut parser = ObjParser::new(text);
     while !parser.eof() {
         parser.skip_ws_and_comments();
         if parser.eat_keyword("export") {
             parser.skip_ws_and_comments();
             if parser.eat_keyword("default") {
+                parser.skip_ws_and_comments();
+                let saved = parser.pos;
+                if let Some(ident) = parser.read_ident() {
+                    parser.skip_ws_and_comments();
+                    if parser.peek() != Some(b'(')
+                        && let Some(bound) = locals.remove(&ident)
+                    {
+                        return bound;
+                    }
+                }
+                parser.pos = saved;
                 parser.skip_to_object_start();
                 if parser.peek() == Some(b'{') {
                     let mut prefix = String::new();
@@ -46,22 +58,59 @@ pub fn parse_js_export(text: &str) -> HashMap<String, String> {
             }
             if parser.eat_keyword("const") || parser.eat_keyword("let") || parser.eat_keyword("var")
             {
+                parser.skip_ws_and_comments();
+                let name = parser.read_ident();
                 parser.skip_until_byte(b'=');
                 if parser.peek() == Some(b'=') {
                     parser.pos += 1;
                     parser.skip_to_object_start();
                     if parser.peek() == Some(b'{') {
+                        let mut parsed = HashMap::new();
                         let mut prefix = String::new();
-                        parser.parse_object(&mut prefix, &mut out);
+                        parser.parse_object(&mut prefix, &mut parsed);
+                        if let Some(name) = name {
+                            locals.insert(name, parsed.clone());
+                        }
+                        out.extend(parsed);
                     }
                 }
                 continue;
             }
         }
+        if parser.eat_keyword("const") || parser.eat_keyword("let") || parser.eat_keyword("var") {
+            parser.skip_ws_and_comments();
+            if let Some(name) = parser.read_ident() {
+                parser.skip_until_byte(b'=');
+                if parser.peek() == Some(b'=') {
+                    parser.pos += 1;
+                    parser.skip_to_object_start();
+                    if parser.peek() == Some(b'{') {
+                        let mut parsed = HashMap::new();
+                        let mut prefix = String::new();
+                        parser.parse_object(&mut prefix, &mut parsed);
+                        if !parsed.is_empty() {
+                            locals.insert(name, parsed);
+                        }
+                    }
+                }
+            }
+            continue;
+        }
         if parser.starts_with("module.exports") || parser.starts_with("exports.default") {
             parser.skip_until_byte(b'=');
             if parser.peek() == Some(b'=') {
                 parser.pos += 1;
+                parser.skip_ws_and_comments();
+                let saved = parser.pos;
+                if let Some(ident) = parser.read_ident() {
+                    parser.skip_ws_and_comments();
+                    if parser.peek() != Some(b'(')
+                        && let Some(bound) = locals.remove(&ident)
+                    {
+                        return bound;
+                    }
+                }
+                parser.pos = saved;
                 parser.skip_to_object_start();
                 if parser.peek() == Some(b'{') {
                     let mut prefix = String::new();
@@ -304,6 +353,22 @@ impl<'a> ObjParser<'a> {
         }
         self.pos = end;
         true
+    }
+
+    fn read_ident(&mut self) -> Option<String> {
+        let start = self.pos;
+        let first = self.peek()?;
+        if !(first.is_ascii_alphabetic() || first == b'_' || first == b'$') {
+            return None;
+        }
+        self.pos += 1;
+        while self
+            .peek()
+            .is_some_and(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'$')
+        {
+            self.pos += 1;
+        }
+        Some(self.src[start..self.pos].to_owned())
     }
 
     fn skip_until_byte(&mut self, target: u8) {

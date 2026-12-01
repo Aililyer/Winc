@@ -36,9 +36,11 @@ impl Default for L10nState {
 }
 
 impl App {
-    /// 多语言行内视觉替换功能是否开启（默认为开）。
+    /// 多语言行内视觉替换功能是否开启（默认为开；未在 Winc 显式配置时遵循项目配置）。
     pub(crate) fn l10n_enabled(&self) -> bool {
-        self.config.i18n_inline_hints != Some(false)
+        self.config
+            .i18n_inline_hints
+            .unwrap_or_else(|| self.l10n.store.config().enabled)
     }
 
     /// 后台重新扫描并加载当前工作区的多语言文件；未打开目录时清空。

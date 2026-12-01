@@ -153,3 +153,75 @@ fn formats_inline_preview_with_ellipsis() {
     assert_eq!(format_inline_text("保存\n文件", 10), "保存 文件");
     assert_eq!(format_inline_text("一二三四五六七八", 5), "一二三四五…");
 }
+
+#[test]
+fn vben_i18n_mage_language_path_ignored_paths_and_nested_ts_modules() {
+    let root = temp_workspace("vben-mage");
+    fs::create_dir_all(root.join(".vscode")).unwrap();
+    fs::create_dir_all(root.join("src/locales/lang/zh-CN/pcs")).unwrap();
+    fs::create_dir_all(root.join("src/locales/lang/en/pcs")).unwrap();
+    fs::write(
+        root.join(".vscode/settings.json"),
+        r#"{
+            "i18n-mage.i18nFeatures.framework": "vue-i18n",
+            "i18n-mage.workspace.languagePath": "src/locales/lang",
+            "i18n-mage.workspace.ignoredPaths": [
+                "src/locales/lang/zh_CN.ts",
+                "src/locales/lang/en_US.ts"
+            ],
+            "i18n-mage.i18nFeatures.namespaceStrategy": "full",
+            "i18n-mage.general.displayLanguage": "zh_CN",
+            "i18n-mage.translationHints.enable": true
+        }"#,
+    )
+    .unwrap();
+    // 聚合入口文件应被 ignoredPaths 跳过。
+    fs::write(
+        root.join("src/locales/lang/zh_CN.ts"),
+        "export default { ignoredKey: '不应加载' };\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/locales/lang/zh-CN/pcs/agvCarrierSlot.ts"),
+        r#"
+            const agvCarrierSlot = {
+                message: { invalidLayer: '层号必须为整数' },
+                search: { filterAll: '全部' },
+            };
+            export default agvCarrierSlot;
+        "#,
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/locales/lang/en/pcs/agvCarrierSlot.ts"),
+        r#"
+            export default {
+                message: { invalidLayer: 'Layer must be integer' },
+                search: { filterAll: 'All' },
+            } as const;
+        "#,
+    )
+    .unwrap();
+
+    let store = LocaleStore::load(&root, None);
+    assert_eq!(store.active_locale(), Some("zh-CN"));
+    assert_eq!(
+        store.lookup("pcs.agvCarrierSlot.message.invalidLayer"),
+        Some("层号必须为整数")
+    );
+    assert_eq!(
+        store.lookup("pcs.agvCarrierSlot.search.filterAll"),
+        Some("全部")
+    );
+    assert_eq!(store.lookup("ignoredKey"), None);
+
+    // 即使删除 .vscode/settings.json，src/locales/lang 及其嵌套模块目录仍应自动发现。
+    fs::remove_dir_all(root.join(".vscode")).unwrap();
+    let auto = LocaleStore::load(&root, None);
+    assert_eq!(
+        auto.lookup("pcs.agvCarrierSlot.search.filterAll"),
+        Some("全部")
+    );
+
+    fs::remove_dir_all(&root).unwrap();
+}

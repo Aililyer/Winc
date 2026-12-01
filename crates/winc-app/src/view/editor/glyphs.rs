@@ -40,6 +40,9 @@ pub(super) fn draw_glyph_run(
     clip: Rect,
 ) -> usize {
     let p = &*app.palette;
+    let ident_mode = p
+        .vscode_syntax
+        .then(|| ident_mode_for_line(app, chars, tokens));
     let cell = app.metrics.cell;
     let mut cells = start;
     let mut token = tokens.partition_point(|t| t.end <= range.start);
@@ -59,12 +62,14 @@ pub(super) fn draw_glyph_run(
         while tokens.get(token).is_some_and(|t| t.end <= col) {
             token += 1;
         }
-        let kind = tokens
-            .get(token)
-            .filter(|t| t.start <= col)
-            .map_or(TokenKind::Text, |t| t.kind);
+        let current = tokens.get(token).filter(|t| t.start <= col);
+        let kind = current.map_or(TokenKind::Text, |t| t.kind);
         let font = (token_font(kind, app.fonts.code), cell);
-        let (at, color) = ((x, baseline), p.token(kind));
+        let code_idents = ident_mode.is_some_and(|m| m.is_code_at(chars, col));
+        let (at, color) = (
+            (x, baseline),
+            p.token_color(kind, chars, current, col, code_idents),
+        );
         joined = col + draw_grid_char(frame, font, at, (segment, col), color, clip);
     }
     cells
@@ -181,6 +186,9 @@ pub(in crate::view) fn draw_glyphs(
     clip: Rect,
 ) -> usize {
     let p = &*app.palette;
+    let ident_mode = p
+        .vscode_syntax
+        .then(|| ident_mode_for_line(app, chars, tokens));
     let cell = app.metrics.cell;
     let ligatures = app.config.editor_font_ligatures == Some(true);
     let mut cells = 0;
@@ -214,7 +222,11 @@ pub(in crate::view) fn draw_glyphs(
         let current = tokens.get(token).filter(|t| t.start <= col);
         let kind = current.map_or(TokenKind::Text, |t| t.kind);
         let font = (token_font(kind, app.fonts.code), cell);
-        let (at, color) = ((x, baseline), p.token(kind));
+        let code_idents = ident_mode.is_some_and(|m| m.is_code_at(chars, col));
+        let (at, color) = (
+            (x, baseline),
+            p.token_color(kind, chars, current, col, code_idents),
+        );
         // 连字只在同一种颜色之内：到所在记号的末尾，或到下一个记号的开头。
         let limit = match current {
             Some(t) => t.end,
@@ -230,6 +242,83 @@ pub(in crate::view) fn draw_glyphs(
         joined = col + draw_grid_char(frame, font, at, (chars, col), color, clip);
     }
     cells
+}
+
+/// 当前行在 VS Code 细分语法模式下是否把普通标识符涂为变量色（`syntax_property`）。
+#[derive(Clone, Copy)]
+enum IdentMode {
+    None,
+    Always,
+    VueMustache,
+}
+
+impl IdentMode {
+    fn is_code_at(self, chars: &[char], col: usize) -> bool {
+        match self {
+            Self::None => false,
+            Self::Always => true,
+            Self::VueMustache => in_vue_mustache(chars, col),
+        }
+    }
+}
+
+fn ident_mode_for_line(app: &App, chars: &[char], tokens: &[winc_syntax::Token]) -> IdentMode {
+    let Some(lang) = app.editor.active().map(|d| d.highlighter.language()) else {
+        return IdentMode::None;
+    };
+    match lang.id {
+        "typescript" | "javascript" | "rust" | "go" | "python" | "java" | "kotlin" | "c"
+        | "cpp" | "csharp" | "php" | "ruby" | "swift" | "dart" | "lua" | "scala" | "zig"
+        | "arkts" => IdentMode::Always,
+        "vue" | "svelte" | "astro" | "html" => {
+            if tokens
+                .iter()
+                .any(|t| matches!(t.kind, TokenKind::Tag | TokenKind::Attribute))
+            {
+                if lang.id == "vue" {
+                    IdentMode::VueMustache
+                } else {
+                    IdentMode::None
+                }
+            } else if tokens.iter().any(|t| {
+                matches!(
+                    t.kind,
+                    TokenKind::Keyword
+                        | TokenKind::Function
+                        | TokenKind::Type
+                        | TokenKind::Builtin
+                        | TokenKind::Decorator
+                )
+            }) || chars
+                .iter()
+                .any(|c| matches!(c, ';' | '=' | '(' | '{' | '.' | '['))
+            {
+                IdentMode::Always
+            } else {
+                IdentMode::None
+            }
+        }
+        _ => IdentMode::None,
+    }
+}
+
+fn in_vue_mustache(chars: &[char], col: usize) -> bool {
+    let mut inside = false;
+    let mut i = 0;
+    while i < col && i + 1 < chars.len() {
+        if !inside && chars[i] == '{' && chars[i + 1] == '{' {
+            inside = true;
+            i += 2;
+            continue;
+        }
+        if inside && chars[i] == '}' && chars[i + 1] == '}' {
+            inside = false;
+            i += 2;
+            continue;
+        }
+        i += 1;
+    }
+    inside
 }
 
 /// 一段连字最多的字符数（字符）：更长的连续符号（如分隔线）分段整形，缓存的键不至过长。

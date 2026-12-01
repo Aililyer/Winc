@@ -423,4 +423,48 @@ fn vscode_modern_themes_are_defaults_with_dual_tone_surfaces() {
     assert_eq!(light.palette.sidebar_bg, Color::hex(0xF8F8F8));
     assert_eq!(dark.palette.editor_bg, Color::hex(0x1F1F1F));
     assert_eq!(dark.palette.sidebar_bg, Color::hex(0x181818));
+    assert!(dark.palette.vscode_syntax);
+    assert!(light.palette.vscode_syntax);
+
+    let line: Vec<char> = "if (slot) return false;".chars().collect();
+    let kw_if = winc_syntax::Token {
+        start: 0,
+        end: 2,
+        kind: TokenKind::Keyword,
+    };
+    let kw_return = winc_syntax::Token {
+        start: 10,
+        end: 16,
+        kind: TokenKind::Keyword,
+    };
+    let lit_false = winc_syntax::Token {
+        start: 17,
+        end: 22,
+        kind: TokenKind::Builtin,
+    };
+    assert_eq!(
+        dark.palette
+            .token_color(TokenKind::Keyword, &line, Some(&kw_if), 0, true),
+        dark.palette.syntax_decorator
+    );
+    assert_eq!(
+        dark.palette
+            .token_color(TokenKind::Keyword, &line, Some(&kw_return), 10, true),
+        dark.palette.syntax_decorator
+    );
+    assert_eq!(
+        dark.palette
+            .token_color(TokenKind::Builtin, &line, Some(&lit_false), 17, true),
+        dark.palette.syntax_keyword
+    );
+    assert_eq!(
+        dark.palette
+            .token_color(TokenKind::Text, &line, None, 4, true),
+        dark.palette.syntax_property
+    );
+    assert_eq!(
+        dark.palette
+            .token_color(TokenKind::Text, &line, None, 3, true),
+        dark.palette.syntax_text
+    );
 }
