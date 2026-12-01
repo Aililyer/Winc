@@ -130,6 +130,8 @@ pub struct Hits {
     pub(crate) tab_switch: Vec<(Rect, usize)>,
     /// `.http` 文件行号栏中发送请求的按钮的位置和请求行的行号（从 0 起）。
     pub(crate) http_runs: Vec<(Rect, usize)>,
+    /// 本帧编辑区绘制的多语言视觉替换译文或缺失 key 的命中区域：`(区域, 原始 key, 是否缺失)`。
+    pub(crate) l10n_hints: Vec<(Rect, String, bool)>,
 }
 
 impl Hits {
@@ -191,6 +193,7 @@ impl Hits {
             keys_parts,
             tab_switch,
             http_runs,
+            l10n_hints,
         } = self;
         *markdown_numbers = 0.0;
         start.clear();
@@ -245,5 +248,6 @@ impl Hits {
         keys_parts.clear();
         tab_switch.clear();
         http_runs.clear();
+        l10n_hints.clear();
     }
 }

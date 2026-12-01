@@ -135,7 +135,7 @@ impl SettingsPage {
             SettingsPage::Appearance => {
                 // 平滑滚动只在 macOS 上列出：其他平台上滚轮原本就一格一格立即滚动。系统标题栏只在
                 // 其他平台列出：macOS 上标题栏总是和内容融为一体。
-                let mut interface = vec![S::Zoom, S::StatusBar, S::Animations];
+                let mut interface = vec![S::FileIcons, S::Zoom, S::StatusBar, S::Animations];
                 if cfg!(target_os = "macos") {
                     interface.push(S::SmoothScrolling);
                 } else {
@@ -177,6 +177,7 @@ impl SettingsPage {
                     t!("settings-group-display"),
                     vec![
                         S::LineNumbers,
+                        S::I18nInlineHints,
                         S::EditorRulers,
                         S::Minimap,
                         S::StickyScroll,
@@ -417,9 +418,12 @@ impl Setting {
             S::Theme | S::LightTheme | S::DarkTheme | S::UiFont | S::UiSize | S::FontWeight => {
                 SettingsPage::Appearance
             }
-            S::Zoom | S::StatusBar | S::Animations | S::SmoothScrolling | S::SystemTitleBar => {
-                SettingsPage::Appearance
-            }
+            S::FileIcons
+            | S::Zoom
+            | S::StatusBar
+            | S::Animations
+            | S::SmoothScrolling
+            | S::SystemTitleBar => SettingsPage::Appearance,
             S::BackgroundImage | S::BackgroundFit | S::BackgroundOpacity | S::NewTheme(_) => {
                 SettingsPage::Appearance
             }
@@ -427,7 +431,9 @@ impl Setting {
                 SettingsPage::Editor
             }
             S::EditorLigatures => SettingsPage::Editor,
-            S::LineNumbers | S::WordWrap | S::EditorRulers => SettingsPage::Editor,
+            S::LineNumbers | S::I18nInlineHints | S::WordWrap | S::EditorRulers => {
+                SettingsPage::Editor
+            }
             S::AlignColumns => SettingsPage::Editor,
             S::Minimap | S::StickyScroll | S::RenderWhitespace | S::RenderLineEndings => {
                 SettingsPage::Editor

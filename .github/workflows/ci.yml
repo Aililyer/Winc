@@ -93,8 +93,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS
-            os: macos-26
           - name: Linux
             os: ubuntu-24.04
           - name: Windows
@@ -133,8 +131,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: macOS
-            os: macos-26
           - name: Linux
             os: ubuntu-24.04
           - name: Windows

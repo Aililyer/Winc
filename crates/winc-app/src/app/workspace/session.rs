@@ -329,6 +329,7 @@ impl App {
         }
         self.switch_terminal(session.as_ref().and_then(|s| s.terminal.as_ref()));
         self.switch_run_configs(session.as_ref().and_then(|s| s.run.clone()));
+        self.reload_l10n();
 
         self.relayout();
         self.ensure_caret_visible();

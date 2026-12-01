@@ -104,6 +104,7 @@ pub(super) const SECTIONS: &[(&str, &[Field])] = &[
     ("remote", REMOTE),
     ("keyboard", KEYBOARD),
     ("format", FORMAT),
+    ("i18n", I18N),
 ];
 
 /// 顶层的单值设置，写在各节之后。
@@ -393,6 +394,26 @@ const UI: &[Field] = &[
         },
     },
     Field {
+        key: "fileIcons",
+        read: |config, value, name, problems| {
+            config.ui_file_icons = match value.as_str() {
+                Some("vscode") => Some(FileIconStyle::VsCode),
+                Some("winc") => Some(FileIconStyle::Winc),
+                _ => {
+                    problems.push(t!("config-file-icons-invalid", name = name));
+                    None
+                }
+            };
+        },
+        write: |config| {
+            let value = match config.ui_file_icons? {
+                FileIconStyle::VsCode => "vscode",
+                FileIconStyle::Winc => "winc",
+            };
+            Some(Json::String(value.into()))
+        },
+    },
+    Field {
         // `titleBarStyle` 在配置中是字符串，读入后只保留是否用系统的标题栏。
         key: "titleBarStyle",
         read: |config, value, name, problems| match value.as_str() {
@@ -407,6 +428,12 @@ const UI: &[Field] = &[
             ))
         },
     },
+];
+
+/// `i18n` 一节：前端多语言行内视觉替换提示配置。
+const I18N: &[Field] = &[
+    bool_field!("inlineHints", i18n_inline_hints),
+    string_field!("displayLanguage", i18n_display_language),
 ];
 
 /// `tree` 一节。

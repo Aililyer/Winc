@@ -411,3 +411,16 @@ fn flipped_colors_go_all_the_way() {
     assert!(contrast(Color::hex(0xFFFFFF), blue) < 3.0);
     assert_eq!(readable(white, blue, 3.0), Color::hex(0x000000));
 }
+
+#[test]
+fn vscode_modern_themes_are_defaults_with_dual_tone_surfaces() {
+    let themes = Themes::built_in();
+    let light = &themes.list(false)[0];
+    let dark = &themes.list(true)[0];
+    assert_eq!(light.id, "vscode-light-modern");
+    assert_eq!(dark.id, "vscode-dark-modern");
+    assert_eq!(light.palette.editor_bg, Color::hex(0xFFFFFF));
+    assert_eq!(light.palette.sidebar_bg, Color::hex(0xF8F8F8));
+    assert_eq!(dark.palette.editor_bg, Color::hex(0x1F1F1F));
+    assert_eq!(dark.palette.sidebar_bg, Color::hex(0x181818));
+}

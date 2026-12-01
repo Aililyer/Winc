@@ -96,3 +96,115 @@ fn draw_pointer(frame: &mut Frame<'_>, p: &Palette, card: Rect, tip_x: f32, down
     ];
     frame.stroke(&lines, 1.0, p.popup_border, frame.bounds());
 }
+
+/// 鼠标悬停在多语言视觉替换译文或缺失 key 上时，展示原始 key 及全部已加载语言的译文卡片。
+pub(in crate::view) fn draw_l10n_hover(app: &App, frame: &mut Frame<'_>) {
+    let Some(index) = app.l10n.hovered else {
+        return;
+    };
+    if !app.l10n_enabled()
+        || app.l10n.store.is_empty()
+        || app.overlays.context_menu.is_some()
+        || app.settings.open
+        || app.overlay_area() != app.layout.editor
+    {
+        return;
+    }
+    let Some((anchor, key, missing)) = app.hits.l10n_hints.get(index) else {
+        return;
+    };
+    let p = &*app.palette;
+    let editor = app.layout.editor;
+    let key_font = Font::mono(app.fonts.ui_small);
+    let label_font = Font::ui(app.fonts.ui_small);
+    let max_w = (editor.w - 32.0).clamp(180.0, 460.0);
+    let pad_x = 12.0;
+    let pad_y = 8.0;
+    let row_h = (app.fonts.ui_small * 1.65).round().max(18.0);
+
+    let translations = app.l10n.store.all_translations(key);
+    let shown: Vec<(&str, String)> = translations
+        .into_iter()
+        .take(8)
+        .map(|(loc, val)| (loc, winc_l10n::format_inline_text(val, 64)))
+        .collect();
+
+    let mut lang_col_w = 0.0f32;
+    for (loc, _) in &shown {
+        lang_col_w = lang_col_w.max(frame.measure(label_font, loc));
+    }
+    let col_gap = if shown.is_empty() { 0.0 } else { 10.0 };
+
+    let mut content_w = frame.measure(key_font, key);
+    if *missing {
+        content_w =
+            content_w.max(frame.measure(label_font, winc_i18n::t!("settings-i18n-hover-missing")));
+    }
+    for (_, val) in &shown {
+        content_w = content_w.max(lang_col_w + col_gap + frame.measure(label_font, val));
+    }
+    let card_w = (content_w + 2.0 * pad_x).min(max_w);
+    let extra_rows = usize::from(*missing) + shown.len();
+    let sep_gap = if extra_rows > 0 { 8.0 } else { 0.0 };
+    let card_h = 2.0 * pad_y + row_h + sep_gap + extra_rows as f32 * row_h;
+
+    let x = anchor
+        .x
+        .min(editor.right() - SCROLLBAR_HIT - 8.0 - card_w)
+        .max(editor.x + 8.0)
+        .round();
+    let above = anchor.y - 6.0 - card_h >= editor.y + 4.0;
+    let y = if above {
+        (anchor.y - 6.0 - card_h).round()
+    } else {
+        (anchor.bottom() + 6.0)
+            .min(editor.bottom() - card_h - 4.0)
+            .max(editor.y + 4.0)
+            .round()
+    };
+
+    let card = Rect::new(x, y, card_w, card_h);
+    draw_card(frame, p, card, RADIUS_POPUP, p.popup_bg);
+
+    let clip = card.inset(pad_x, 0.0);
+    let mut top = card.y + pad_y;
+    let key_row = Rect::new(card.x + pad_x, top, card.w - 2.0 * pad_x, row_h);
+    let key_base = baseline_in(key_row, app.metrics.mono.ascent, app.metrics.mono.descent);
+    frame.text(key_font, (key_row.x, key_base), key, p.accent, clip);
+    top += row_h;
+
+    if extra_rows > 0 {
+        let sep = Rect::new(
+            card.x + pad_x,
+            (top + 3.0).round(),
+            card.w - 2.0 * pad_x,
+            1.0,
+        );
+        frame.rect_clipped(sep, 0.0, p.separator, card);
+        top += sep_gap;
+    }
+
+    if *missing {
+        let row = Rect::new(card.x + pad_x, top, card.w - 2.0 * pad_x, row_h);
+        ui_text_small(
+            frame,
+            app,
+            row.x,
+            row,
+            winc_i18n::t!("settings-i18n-hover-missing"),
+            p.warning,
+            clip,
+        );
+        top += row_h;
+    }
+
+    for (loc, val) in &shown {
+        let row = Rect::new(card.x + pad_x, top, card.w - 2.0 * pad_x, row_h);
+        ui_text_small(frame, app, row.x, row, loc, p.text_muted, clip);
+        let val_x = row.x + lang_col_w + col_gap;
+        let val_w = (row.right() - val_x).max(0.0);
+        let text = ellipsize(frame, val, app.fonts.ui_small, val_w);
+        ui_text_small(frame, app, val_x, row, &text, p.text, clip);
+        top += row_h;
+    }
+}

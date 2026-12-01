@@ -44,6 +44,8 @@ pub enum StatusItem {
     ReadOnly,
     /// 有未经查看即收起的警告或出错时的提醒：点击列出最近的提示。
     Notices,
+    /// 多语言行内译文状态项：点击弹出语言选择与开关菜单。
+    I18n,
 }
 
 /// 返回状态栏上显示的缩进文案，例如「空格: 4」「制表符长度: 4」。
@@ -95,8 +97,9 @@ impl App {
             return;
         };
         let target = match (item, self.editor.active().map(|d| d.id)) {
-            // 这个菜单不依赖当前文档。
+            // 这两项菜单不依赖当前文档。
             (StatusItem::Worktree, _) => MenuTarget::StatusPlaces(self.location_places()),
+            (StatusItem::I18n, _) => MenuTarget::I18nLanguage,
             (_, None) => return,
             (StatusItem::Indent, Some(id)) => MenuTarget::Indent(id),
             (StatusItem::LineEnding, Some(id)) => MenuTarget::LineEnding(id),

@@ -1,0 +1,15 @@
+[package]
+name = "winc-l10n"
+description = "前端多语言文件扫描、解析与源码 i18n 调用识别（行内翻译提示后端）。"
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+
+[dependencies]
+memchr.workspace = true
+
+[lints]
+workspace = true

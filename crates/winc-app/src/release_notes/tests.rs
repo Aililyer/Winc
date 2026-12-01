@@ -88,9 +88,20 @@ fn images_and_html_are_made_inert_outside_code() {
 fn each_language_has_its_own_changelog_and_page() {
     assert_eq!(url(Locale::ZhCn), "https://winc.si/releases/notes/zh-cn.md");
     assert_eq!(url(Locale::EnUs), "https://winc.si/releases/notes/en.md");
-    assert!(page(Locale::ZhCn).contains("/zh-cn/"));
-    assert!(!page(Locale::EnUs).contains("/zh-cn/"));
-    // 下载页与更新日志同一页，不带跳到更新日志的锚点。
-    assert_eq!(downloads(Locale::ZhCn), "https://winc.si/zh-cn/downloads");
-    assert_eq!(downloads(Locale::EnUs), "https://winc.si/downloads");
+    assert_eq!(
+        page(Locale::ZhCn),
+        "https://github.com/Aililyer/Winc/releases"
+    );
+    assert_eq!(
+        page(Locale::EnUs),
+        "https://github.com/Aililyer/Winc/releases"
+    );
+    assert_eq!(
+        downloads(Locale::ZhCn),
+        "https://github.com/Aililyer/Winc/releases"
+    );
+    assert_eq!(
+        downloads(Locale::EnUs),
+        "https://github.com/Aililyer/Winc/releases"
+    );
 }

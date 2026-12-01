@@ -138,6 +138,10 @@ pub enum Setting {
     BackgroundFit,
     /// 背景图片的不透明度（`ui.backgroundOpacity`）。
     BackgroundOpacity,
+    /// 文件图标风格（`ui.fileIcons`）。
+    FileIcons,
+    /// 多语言行内视觉替换提示（`i18n.inlineHints`）。
+    I18nInlineHints,
     /// 文件树把连续的单子目录合并显示为一行。
     CompactFolders,
     /// 切换、打开文件时在文件树中定位该文件。
@@ -406,6 +410,8 @@ impl Setting {
             S::BackgroundImage => "ui.backgroundImage",
             S::BackgroundFit => "ui.backgroundFit",
             S::BackgroundOpacity => "ui.backgroundOpacity",
+            S::FileIcons => "ui.fileIcons",
+            S::I18nInlineHints => "i18n.inlineHints",
             S::CompactFolders => "tree.compactFolders",
             S::AutoReveal => "tree.autoReveal",
             S::PreviewOnClick => "tree.previewOnClick",
@@ -531,6 +537,8 @@ impl Setting {
             Setting::BackgroundImage => t!("settings-background-image"),
             Setting::BackgroundFit => t!("settings-background-fit"),
             Setting::BackgroundOpacity => t!("settings-background-opacity"),
+            Setting::FileIcons => t!("settings-file-icons"),
+            Setting::I18nInlineHints => t!("settings-i18n-inline-hints"),
             Setting::Outline => t!("settings-outline"),
             Setting::CompactFolders => t!("settings-compact-folders"),
             Setting::AutoReveal => t!("settings-auto-reveal"),
@@ -679,6 +687,8 @@ impl Setting {
             Setting::BackgroundImage => Some(t!("settings-background-image-desc")),
             Setting::BackgroundFit => Some(t!("settings-background-fit-desc")),
             Setting::BackgroundOpacity => Some(t!("settings-background-opacity-desc")),
+            Setting::FileIcons => Some(t!("settings-file-icons-desc")),
+            Setting::I18nInlineHints => Some(t!("settings-i18n-inline-hints-desc")),
             Setting::RemoteImages => Some(t!("settings-remote-images-desc")),
             Setting::CursorStyle => Some(t!("settings-cursor-style-desc")),
             Setting::CursorBlinking => Some(t!("settings-cursor-blinking-desc")),
@@ -797,6 +807,7 @@ impl Setting {
             | Setting::EditorLigatures
             | Setting::Outline
             | Setting::LineNumbers
+            | Setting::I18nInlineHints
             | Setting::DiffInline
             | Setting::DiffCollapse
             | Setting::StatusBar
@@ -851,6 +862,7 @@ impl Setting {
             | Setting::Language
             | Setting::BackgroundImage
             | Setting::BackgroundFit
+            | Setting::FileIcons
             | Setting::TextWidth
             | Setting::SplitPreviewPosition
             | Setting::DefaultLanguage

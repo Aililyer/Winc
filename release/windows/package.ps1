@@ -29,8 +29,8 @@ Copy-Item "$PSScriptRoot/path.ps1" $stage -Force
 New-Item -ItemType Directory -Force "$stage/icons" | Out-Null
 Copy-Item "$PSScriptRoot/icons/*.ico" "$stage/icons" -Force
 Copy-Item "$root/target/x86_64-unknown-linux-musl/release/winc-watch" $stage -Force
-# The remote server for each host system, uploaded to hosts on connection.
-$servers = @('winc-server-Linux-x86_64', 'winc-server-Linux-aarch64', 'winc-server-Darwin-arm64', 'winc-server-Darwin-x86_64', 'winc-server-Windows-x86_64', 'winc-server-Windows-aarch64')
+# The 64-bit remote servers for Linux and Windows hosts, uploaded on SSH connection.
+$servers = @('winc-server-Linux-x86_64', 'winc-server-Windows-x86_64')
 foreach ($name in $servers) {
     if (-not (Test-Path "$root/target/remote-server/$name")) { throw "missing $name" }
     Copy-Item "$root/target/remote-server/$name" $stage -Force
@@ -43,29 +43,20 @@ if ($Phase -eq 'portable') {
     New-Item -ItemType Directory -Force "$stage/data" | Out-Null
     Copy-Item "$PSScriptRoot/portable-data-readme.txt" "$stage/data/README.txt" -Force
     # Enumerate the files: installer markers never enter a portable archive.
-    Compress-Archive -Path "$stage/winc.exe", "$stage/winc-pty.exe", "$stage/conpty.dll", "$stage/OpenConsole.exe", "$stage/winc-watch", "$stage/winc-server-Linux-x86_64", "$stage/winc-server-Linux-aarch64", "$stage/winc-server-Darwin-arm64", "$stage/winc-server-Darwin-x86_64", "$stage/winc-server-Windows-x86_64", "$stage/winc-server-Windows-aarch64", "$stage/bin", "$stage/data", "$stage/LICENSE", "$stage/NOTICE", "$stage/winc.ico" -DestinationPath "$portable/$stem-portable.zip" -Force
+    Compress-Archive -Path "$stage/winc.exe", "$stage/winc-pty.exe", "$stage/conpty.dll", "$stage/OpenConsole.exe", "$stage/winc-watch", "$stage/winc-server-Linux-x86_64", "$stage/winc-server-Windows-x86_64", "$stage/bin", "$stage/data", "$stage/LICENSE", "$stage/NOTICE", "$stage/winc.ico" -DestinationPath "$portable/$stem-portable.zip" -Force
     return
 }
 
-New-Item -ItemType Directory -Force "$stage/nsis", "$stage/msi", "$bundle/nsis", "$bundle/msi" | Out-Null
+New-Item -ItemType Directory -Force "$stage/nsis", "$bundle/nsis" | Out-Null
 [IO.File]::WriteAllText("$stage/nsis/winc-installation", "nsis`n")
-[IO.File]::WriteAllText("$stage/msi/winc-installation", "msi`n")
 $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
-$wix = "${env:ProgramFiles(x86)}\WiX Toolset v3.14\bin"
-if (-not (Test-Path $makensis) -or -not (Test-Path "$wix/candle.exe")) { throw 'NSIS 3.11 and WiX 3.14.1 are required' }
+if (-not (Test-Path $makensis)) { throw 'NSIS 3.11 is required' }
 $numericVersion = (($config.msiVersion.Split('.') + @('0', '0', '0', '0'))[0..3] -join '.')
 $nsis = "$bundle/nsis/$stem-setup.exe"
 $nsisArgs = @('/V2', '/INPUTCHARSET', 'UTF8', "/DVERSION=$version", "/DVIVERSION=$numericVersion", "/DSOURCE=$stage", "/DOUT_FILE=$nsis")
 if ($env:WINDOWS_CERTIFICATE_THUMBPRINT) { $nsisArgs += "/DSIGN_SCRIPT=$PSScriptRoot/sign.ps1" }
 & $makensis @nsisArgs "$root/release/windows/installer.nsi"
 if ($LASTEXITCODE -ne 0) { throw "makensis failed with $LASTEXITCODE" }
-
-# WiX's license dialog consumes RTF; escape the plain-text license without a new dependency.
-$license = (Get-Content "$root/LICENSE" -Raw).Replace('\', '\\').Replace('{', '\{').Replace('}', '\}').Replace("`r", '').Replace("`n", '\par ')
-[IO.File]::WriteAllText("$stage/license.rtf", "{\rtf1\ansi $license}")
-$msi = "$bundle/msi/$stem.msi"
-& "$wix/candle.exe" -nologo -arch x64 "-dVersion=$($config.msiVersion)" "-dSource=$stage" -out "$stage/installer.wixobj" "$root/release/windows/installer.wxs"
-if ($LASTEXITCODE -ne 0) { throw "candle failed with $LASTEXITCODE" }
-& "$wix/light.exe" -nologo -ext WixUIExtension -out $msi "$stage/installer.wixobj"
-if ($LASTEXITCODE -ne 0) { throw "light failed with $LASTEXITCODE" }
-& "$PSScriptRoot/sign.ps1" -Target $Target -FilePath @($nsis, $msi)
+if ($env:WINDOWS_CERTIFICATE_THUMBPRINT) {
+    & "$PSScriptRoot/sign.ps1" -Target $Target -FilePath @($nsis)
+}

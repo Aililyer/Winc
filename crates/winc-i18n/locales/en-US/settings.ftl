@@ -144,6 +144,12 @@ settings-background-fit-fill = Fill
 settings-background-fit-fit = Fit
 settings-background-fit-stretch = Stretch
 settings-background-fit-tile = Tile
+settings-file-icons = File icons
+settings-file-icons-vscode = VS Code Icons (Color)
+settings-file-icons-winc = Winc (Linear)
+settings-i18n-inline-hints = Inline i18n translations
+settings-i18n-status-off = i18n Off
+settings-i18n-hover-missing = Missing translation for active locale
 settings-background-none = None
 settings-background-choose = Choose Image…
 settings-background-failed = Couldn’t load the background image: { $reason }
@@ -299,6 +305,8 @@ settings-full-tab-names-desc = Show full file names in tabs instead of shortenin
 settings-background-image-desc = Show an image behind the window; uses more memory
 settings-background-opacity-desc = Higher values make the image more visible
 settings-background-fit-desc = How the image fills the window when their proportions differ
+settings-file-icons-desc = Icon style used in the file tree and tab bar
+settings-i18n-inline-hints-desc = Visually replace t('key') with translated text on non-cursor lines; expands to the raw key on the cursor line
 settings-restore-window-desc = Open new windows at the size and position they had when last closed
 settings-animations-desc = Animate panels, popups and list changes
 settings-smooth-scrolling-desc = Ease mouse-wheel scrolling into place
@@ -415,6 +423,8 @@ settings-theme-used-when-light = This theme is used when the system appearance i
 
 ## Theme names.
 
+settings-theme-name-vscode-light-modern = VS Code Light Modern
+settings-theme-name-vscode-dark-modern = VS Code Dark Modern
 settings-theme-name-winc-day = Winc Daylight
 settings-theme-name-winc-paper = Winc Rice Paper
 settings-theme-name-sky = Clear Sky

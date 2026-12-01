@@ -825,6 +825,23 @@ pub fn background_fit_menu() -> Vec<MenuEntry> {
         .collect()
 }
 
+/// 返回「文件图标」菜单的菜单项，当前的选择打勾。
+pub fn file_icons_menu() -> Vec<MenuEntry> {
+    (0..winc_config::FileIconStyle::ALL.len())
+        .map(|i| MenuEntry::Item(MenuCommand::FileIcons(i), true))
+        .collect()
+}
+
+/// 返回状态栏多语言菜单：第一项为行内译文总开关，分隔线下为全部已加载语言。
+pub fn i18n_language_menu(locales: usize) -> Vec<MenuEntry> {
+    let mut entries = vec![MenuEntry::Item(MenuCommand::I18nToggle, true)];
+    if locales > 0 {
+        entries.push(MenuEntry::Separator);
+        entries.extend((0..locales).map(|i| MenuEntry::Item(MenuCommand::I18nLocale(i), true)));
+    }
+    entries
+}
+
 /// 返回「背景图片」菜单的菜单项：选择图片、无，没有背景图片时「无」打勾。
 pub fn background_menu() -> Vec<MenuEntry> {
     vec![

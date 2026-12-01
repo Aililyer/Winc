@@ -3343,6 +3343,7 @@ dependencies = [
  "cpui-render",
  "ed25519-dalek",
  "libc",
+ "miniz_oxide 0.9.1",
  "notify",
  "objc2 0.6.5",
  "objc2-core-foundation",
@@ -3361,6 +3362,7 @@ dependencies = [
  "winc-editor",
  "winc-emoji",
  "winc-i18n",
+ "winc-l10n",
  "winc-preview",
  "winc-pty",
  "winc-search",
@@ -3438,6 +3440,13 @@ dependencies = [
  "fluent-syntax",
  "sys-locale",
  "unic-langid",
+]
+
+[[package]]
+name = "winc-l10n"
+version = "0.0.0"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]

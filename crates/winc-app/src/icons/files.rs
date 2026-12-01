@@ -122,6 +122,24 @@ pub fn folder(frame: &mut Frame<'_>, (x, y): (f32, f32), open: bool, color: Colo
     );
 }
 
+/// 按当前图标风格绘制带目录名的文件夹图标：`VS Code Icons` 风格使用彩色语义文件夹，
+/// 否则退回原生线性目录图标。
+pub fn folder_named(
+    frame: &mut Frame<'_>,
+    pos: (f32, f32),
+    name: &str,
+    open: bool,
+    color: Color,
+    clip: Rect,
+) {
+    if super::current_file_icon_style() == winc_config::FileIconStyle::VsCode
+        && super::vscode::draw_folder(frame, pos, name, open, clip)
+    {
+        return;
+    }
+    folder(frame, pos, open, color, clip);
+}
+
 /// 绘制一组目录的图标，15×12，左上角在 `(x, y)`：下面一个圆角矩形，上面两道逐渐变短的横线，
 /// 表示叠在一起的多个目录。
 pub fn folders(frame: &mut Frame<'_>, (x, y): (f32, f32), color: Color, clip: Rect) {

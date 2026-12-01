@@ -383,6 +383,27 @@ impl App {
                     self.set_background_fit(fit);
                 }
             }
+            MenuTarget::FileIcons => {
+                if let MenuCommand::FileIcons(i) = command
+                    && let Some(&style) = winc_config::FileIconStyle::ALL.get(i)
+                    && self.config.ui_file_icons.unwrap_or_default() != style
+                {
+                    self.config.ui_file_icons = Some(style);
+                    self.save_config();
+                    self.request_redraw();
+                }
+            }
+            MenuTarget::I18nLanguage => match command {
+                MenuCommand::I18nToggle => {
+                    self.settings_toggle(crate::layout::Setting::I18nInlineHints);
+                }
+                MenuCommand::I18nLocale(i) => {
+                    if let Some(locale) = self.l10n.store.available_locales().get(i).cloned() {
+                        self.set_l10n_locale(&locale);
+                    }
+                }
+                _ => {}
+            },
             MenuTarget::BackgroundImage => match command {
                 MenuCommand::BackgroundChoose => self.pick(Pick::BackgroundImage),
                 MenuCommand::BackgroundNone => self.set_background_image(None),

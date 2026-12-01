@@ -100,7 +100,14 @@ impl BuiltIn {
     }
 }
 
-static BUILT_INS: [BuiltIn; 16] = [
+static BUILT_INS: [BuiltIn; 18] = [
+    BuiltIn::new(
+        "vscode-light-modern",
+        VSCODE_LIGHT_MODERN_TOKENS,
+        Some(adjust_vscode_light_modern),
+        &VSCODE_LIGHT_MODERN,
+        || t!("settings-theme-name-vscode-light-modern"),
+    ),
     BuiltIn::new("winc-day", WINC_DAY_TOKENS, None, &WINC_DAY, || {
         t!("settings-theme-name-winc-day")
     }),
@@ -125,6 +132,13 @@ static BUILT_INS: [BuiltIn; 16] = [
     BuiltIn::new("veil-linen", VEIL_LINEN_TOKENS, None, &VEIL_LINEN, || {
         t!("settings-theme-name-veil-linen")
     }),
+    BuiltIn::new(
+        "vscode-dark-modern",
+        VSCODE_DARK_MODERN_TOKENS,
+        Some(adjust_vscode_dark_modern),
+        &VSCODE_DARK_MODERN,
+        || t!("settings-theme-name-vscode-dark-modern"),
+    ),
     BuiltIn::new("winc-night", WINC_NIGHT_TOKENS, None, &WINC_NIGHT, || {
         t!("settings-theme-name-winc-night")
     }),

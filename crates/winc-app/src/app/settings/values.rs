@@ -83,6 +83,9 @@ impl App {
                 crate::layout::background_fit_label(choice).to_owned(),
                 false,
             )
+        } else if setting == Setting::FileIcons {
+            let choice = self.config.ui_file_icons.unwrap_or_default();
+            (crate::layout::file_icons_label(choice).to_owned(), false)
         } else if setting == Setting::BackgroundImage {
             let name = (self.config.ui_background_image.as_deref())
                 .map(|path| winc_editor::display_name(std::path::Path::new(path)).into_owned());

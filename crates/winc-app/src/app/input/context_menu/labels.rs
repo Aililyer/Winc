@@ -84,6 +84,17 @@ impl App {
                     tooltip: None,
                 }
             }
+            MenuCommand::I18nLocale(i) => MenuLabel {
+                title: self
+                    .l10n
+                    .store
+                    .available_locales()
+                    .get(i)
+                    .cloned()
+                    .unwrap_or_default(),
+                subtitle: None,
+                tooltip: None,
+            },
             MenuCommand::FontDefault
                 if matches!(
                     &self.overlays.context_menu,

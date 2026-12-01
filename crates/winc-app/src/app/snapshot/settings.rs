@@ -382,14 +382,14 @@ fn settings_keyboard_walks_every_item_and_adjusts() {
     app.settings_move(true);
     assert_eq!(app.settings.selected, Setting::LightTheme);
     app.settings_step(true);
-    assert_eq!(app.config.light_theme.as_deref(), Some("winc-paper"));
+    assert_eq!(app.config.light_theme.as_deref(), Some("winc-day"));
     assert_eq!(app.theme_choice, ThemeChoice::Light);
     assert!(appearance::shows_theme(&app, false, 1));
     app.settings_move(true);
     app.settings_move(true);
     assert_eq!(app.settings.selected, Setting::DarkTheme);
     app.settings_step(true);
-    assert_eq!(app.config.dark_theme.as_deref(), Some("winc-slate"));
+    assert_eq!(app.config.dark_theme.as_deref(), Some("winc-night"));
     assert_eq!(app.theme_choice, ThemeChoice::Dark);
     assert!(appearance::shows_theme(&app, true, 1));
     for _ in 0..10 {

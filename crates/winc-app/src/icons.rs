@@ -11,12 +11,14 @@ mod files;
 mod search;
 mod settings;
 mod symbols;
+pub(crate) mod vscode;
 mod writing;
 
 pub use files::*;
 pub use search::*;
 pub use settings::*;
 pub use symbols::*;
+pub use vscode::{current_file_icon_style, with_file_icon_style};
 pub use writing::*;
 
 use std::f32::consts::{FRAC_PI_2, PI};

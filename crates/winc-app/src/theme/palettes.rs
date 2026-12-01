@@ -6,6 +6,126 @@ pub(super) const fn hex(rgb: u32) -> Color {
     Color::hex(rgb)
 }
 
+/// 「VS Code Dark Modern」：VS Code 默认深色主题，编辑区 `#1F1F1F` 与侧栏 `#181818` 双层底色。
+pub static VSCODE_DARK_MODERN: Palette =
+    adjust_vscode_dark_modern(Palette::build(VSCODE_DARK_MODERN_TOKENS));
+
+pub(super) const VSCODE_DARK_MODERN_TOKENS: Tokens = Tokens {
+    dark: true,
+    frame: hex(0x181818),
+    card: hex(0x1F1F1F),
+    popup: hex(0x252526),
+    text: hex(0xCCCCCC),
+    text_muted: hex(0x9D9D9D),
+    text_dim: hex(0x6E7681),
+    accent: hex(0x3794FF),
+    accent_fill: hex(0x0078D4),
+    selection: hex(0x264F78),
+    gutter: [hex(0x6E7681), hex(0xCCCCCC)],
+    error: hex(0xF85149),
+    warning: hex(0xCCA700),
+    git: [hex(0xE2C08D), hex(0x73C991), hex(0xC74E39), hex(0xE4676B)],
+    tinted_tab: false,
+    syntax: [
+        hex(0xD4D4D4),
+        hex(0x569CD6),
+        hex(0x4EC9B0),
+        hex(0xCE9178),
+        hex(0xB5CEA8),
+        hex(0x6A9955),
+        hex(0xDCDCAA),
+        hex(0xC586C0),
+        hex(0x9CDCFE),
+    ],
+    ansi: [
+        hex(0x000000),
+        hex(0xCD3131),
+        hex(0x0DBC79),
+        hex(0xE5E510),
+        hex(0x2472C8),
+        hex(0xBC3FBC),
+        hex(0x11A8CD),
+        hex(0xE5E5E5),
+        hex(0x6E6E6E),
+        hex(0xF14C4C),
+        hex(0x23D18B),
+        hex(0xF5F543),
+        hex(0x3B8EEA),
+        hex(0xD670D6),
+        hex(0x29B8DB),
+        hex(0xFFFFFF),
+    ],
+};
+
+/// 还原 VS Code Dark Modern 的侧栏 `#181818` 与编辑区 `#1F1F1F` 双层底色。
+pub(super) const fn adjust_vscode_dark_modern(palette: Palette) -> Palette {
+    Palette {
+        sidebar_bg: hex(0x181818),
+        current_line: hex(0x282828),
+        ..palette
+    }
+}
+
+/// 「VS Code Light Modern」：VS Code 默认浅色主题，编辑区 `#FFFFFF` 与侧栏 `#F8F8F8` 双层底色。
+pub static VSCODE_LIGHT_MODERN: Palette =
+    adjust_vscode_light_modern(Palette::build(VSCODE_LIGHT_MODERN_TOKENS));
+
+pub(super) const VSCODE_LIGHT_MODERN_TOKENS: Tokens = Tokens {
+    dark: false,
+    frame: hex(0xF8F8F8),
+    card: hex(0xFFFFFF),
+    popup: hex(0xF8F8F8),
+    text: hex(0x3B3B3B),
+    text_muted: hex(0x616161),
+    text_dim: hex(0x868686),
+    accent: hex(0x005FB8),
+    accent_fill: hex(0x005FB8),
+    selection: hex(0xADD6FF),
+    gutter: [hex(0x6E7681), hex(0x171184)],
+    error: hex(0xC72E0F),
+    warning: hex(0xBF8803),
+    git: [hex(0x895503), hex(0x007100), hex(0xAD0707), hex(0xAD0707)],
+    tinted_tab: false,
+    syntax: [
+        hex(0x1F1F1F),
+        hex(0x0000FF),
+        hex(0x1F6B82),
+        hex(0xA31515),
+        hex(0x06724A),
+        hex(0x008000),
+        hex(0x795E26),
+        hex(0xA500CE),
+        hex(0x001080),
+    ],
+    ansi: [
+        hex(0x000000),
+        hex(0xCD3131),
+        hex(0x1A7F1A),
+        hex(0x856A00),
+        hex(0x0451A5),
+        hex(0xBC05BC),
+        hex(0x0598BC),
+        hex(0x555555),
+        hex(0x666666),
+        hex(0xCD3131),
+        hex(0x14A314),
+        hex(0xB08600),
+        hex(0x0451A5),
+        hex(0xBC05BC),
+        hex(0x0598BC),
+        hex(0xA5A5A5),
+    ],
+};
+
+/// 还原 VS Code Light Modern 的侧栏 `#F8F8F8` 与编辑区 `#FFFFFF` 双层底色。
+pub(super) const fn adjust_vscode_light_modern(palette: Palette) -> Palette {
+    Palette {
+        sidebar_bg: hex(0xF8F8F8),
+        current_line: hex(0xF5F5F5),
+        ..palette
+    }
+}
+
 /// 「墨蓝」：深色主题，文件树和编辑区共用近黑的蓝灰底。
 ///
 /// 橙色关键字、蓝色函数、绿色字符串、紫色的内建名和属性，当前标签带一点蓝。语法色按色相分类
