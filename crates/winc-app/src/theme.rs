@@ -596,9 +596,13 @@ impl Palette {
             TokenKind::Builtin => {
                 if let Some(tok) = token
                     && let Some(slice) = chars.get(tok.start..tok.end.min(chars.len()))
-                    && is_vscode_lang_constant(slice)
                 {
-                    return self.syntax_keyword;
+                    if is_vscode_lang_constant(slice) {
+                        return self.syntax_keyword;
+                    }
+                    if is_vscode_global_var(slice) {
+                        return self.syntax_property;
+                    }
                 }
                 self.syntax_builtin
             }
@@ -983,6 +987,8 @@ fn is_vscode_lang_constant(slice: &[char]) -> bool {
         "false",
         "null",
         "undefined",
+        "NaN",
+        "Infinity",
         "this",
         "super",
         "None",
@@ -993,6 +999,11 @@ fn is_vscode_lang_constant(slice: &[char]) -> bool {
         "Self",
     ];
     CONSTANTS.iter().any(|kw| eq_chars(slice, kw))
+}
+
+fn is_vscode_global_var(slice: &[char]) -> bool {
+    const GLOBALS: &[&str] = &["console", "window", "document", "globalThis", "process"];
+    GLOBALS.iter().any(|kw| eq_chars(slice, kw))
 }
 
 fn is_code_identifier_char(chars: &[char], col: usize) -> bool {
