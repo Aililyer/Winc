@@ -225,3 +225,26 @@ fn vben_i18n_mage_language_path_ignored_paths_and_nested_ts_modules() {
 
     fs::remove_dir_all(&root).unwrap();
 }
+
+#[test]
+fn utf8_bom_chinese_and_truncated_inputs_never_panic() {
+    let ts_sample = "\u{FEFF}/* 首页多语言配置 */\n// 首页注释\nconst 首页配置 = { a: ['首页', '设置'] };\nexport default {\n  首页: '忽略中文裸键',\n  title: '首页\\中标题',\n  arr: [首页, '次页'],\n  ok: '正常',\n};\n";
+    let parsed = parse_js_export(ts_sample);
+    assert_eq!(parsed.get("ok").map(String::as_str), Some("正常"));
+    assert_eq!(parsed.get("title").map(String::as_str), Some("首页中标题"));
+
+    // 任意字符边界截断都不允许 panic。
+    for (idx, _) in ts_sample.char_indices() {
+        let prefix = &ts_sample[..idx];
+        let _ = parse_js_export(prefix);
+        let _ = parse_js_or_json(prefix);
+        let _ = parse_yaml(prefix);
+        let mut hits = Vec::new();
+        scan_line(prefix, &["t".to_owned()], &mut hits);
+    }
+
+    // 含反斜杠紧跟中文字符的调用行也不允许 panic。
+    let mut hits = Vec::new();
+    scan_line("t('abc\\中')", &["t".to_owned()], &mut hits);
+    assert_eq!(hits.len(), 1);
+}

@@ -138,6 +138,7 @@ pub fn parse_js_export(text: &str) -> HashMap<String, String> {
 
 /// 轻量级 YAML 键值对与嵌套映射解析器。
 pub fn parse_yaml(text: &str) -> HashMap<String, String> {
+    let text = text.strip_prefix('\u{FEFF}').unwrap_or(text);
     let mut out = HashMap::new();
     let mut stack: Vec<(usize, String)> = Vec::new();
     let lines: Vec<&str> = text.lines().collect();
@@ -296,6 +297,7 @@ struct ObjParser<'a> {
 
 impl<'a> ObjParser<'a> {
     fn new(src: &'a str) -> Self {
+        let src = src.strip_prefix('\u{FEFF}').unwrap_or(src);
         Self {
             src,
             bytes: src.as_bytes(),
@@ -312,7 +314,20 @@ impl<'a> ObjParser<'a> {
     }
 
     fn starts_with(&self, s: &str) -> bool {
-        self.src[self.pos..].starts_with(s)
+        self.bytes
+            .get(self.pos..)
+            .is_some_and(|rest| rest.starts_with(s.as_bytes()))
+    }
+
+    /// 前进一个完整 UTF-8 字符，保证 `self.pos` 始终停留在字符边界上。
+    fn advance_char(&mut self) {
+        if self.pos >= self.bytes.len() {
+            return;
+        }
+        self.pos += 1;
+        while self.pos < self.bytes.len() && (self.bytes[self.pos] & 0b1100_0000) == 0b1000_0000 {
+            self.pos += 1;
+        }
     }
 
     fn skip_ws_and_comments(&mut self) {
@@ -323,16 +338,20 @@ impl<'a> ObjParser<'a> {
             } else if self.starts_with("//") {
                 self.pos += 2;
                 while !self.eof() && self.bytes[self.pos] != b'\n' {
-                    self.pos += 1;
+                    self.advance_char();
                 }
             } else if self.starts_with("/*") {
                 self.pos += 2;
                 while self.pos + 1 < self.bytes.len()
                     && !(self.bytes[self.pos] == b'*' && self.bytes[self.pos + 1] == b'/')
                 {
-                    self.pos += 1;
+                    self.advance_char();
                 }
-                self.pos = (self.pos + 2).min(self.bytes.len());
+                if self.pos + 1 < self.bytes.len() {
+                    self.pos += 2;
+                } else {
+                    self.pos = self.bytes.len();
+                }
             } else {
                 break;
             }
@@ -368,7 +387,7 @@ impl<'a> ObjParser<'a> {
         {
             self.pos += 1;
         }
-        Some(self.src[start..self.pos].to_owned())
+        self.src.get(start..self.pos).map(str::to_owned)
     }
 
     fn skip_until_byte(&mut self, target: u8) {
@@ -380,7 +399,7 @@ impl<'a> ObjParser<'a> {
             if matches!(self.peek(), Some(b'\'' | b'"' | b'`')) {
                 let _ = self.parse_string();
             } else {
-                self.pos += 1;
+                self.advance_char();
             }
         }
     }
@@ -427,7 +446,7 @@ impl<'a> ObjParser<'a> {
                     self.pos += 1;
                 }
             }
-            _ => self.pos += 1,
+            _ => self.advance_char(),
         }
     }
 
@@ -502,7 +521,7 @@ impl<'a> ObjParser<'a> {
                 }) {
                     self.pos += 1;
                 }
-                Some(self.src[start..self.pos].to_owned())
+                self.src.get(start..self.pos).map(str::to_owned)
             }
             _ => None,
         }
@@ -520,11 +539,12 @@ impl<'a> ObjParser<'a> {
             let b = self.bytes[self.pos];
             if b == b'\\' {
                 has_escape = true;
-                self.pos = (self.pos + 2).min(self.bytes.len());
+                self.pos += 1;
+                self.advance_char();
                 continue;
             }
             if b == quote {
-                let raw = &self.src[start..self.pos];
+                let raw = self.src.get(start..self.pos)?;
                 self.pos += 1;
                 return Some(if has_escape {
                     unescape_string(raw)
@@ -532,7 +552,7 @@ impl<'a> ObjParser<'a> {
                     raw.to_owned()
                 });
             }
-            self.pos += 1;
+            self.advance_char();
         }
         None
     }
@@ -572,7 +592,7 @@ impl<'a> ObjParser<'a> {
                         return;
                     }
                 }
-                Some(_) => self.pos += 1,
+                Some(_) => self.advance_char(),
                 None => return,
             }
         }
@@ -609,7 +629,7 @@ impl<'a> ObjParser<'a> {
                     return;
                 }
                 Some(b'}') if paren == 0 && bracket == 0 => return,
-                Some(_) => self.pos += 1,
+                Some(_) => self.advance_char(),
                 None => return,
             }
         }
