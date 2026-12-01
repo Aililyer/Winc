@@ -46,7 +46,8 @@ impl LocaleStore {
         config: L10nConfig,
         preferred_locale: Option<&str>,
     ) -> Self {
-        let (locale_dirs, locales) = discover::discover_and_load(root, &config.lang_paths);
+        let (locale_dirs, locales) =
+            discover::discover_and_load(root, &config.lang_paths, &config.ignored_paths);
         let mut available: Vec<String> = locales.keys().cloned().collect();
         available.sort_by(|a, b| locale_rank(a).cmp(&locale_rank(b)).then_with(|| a.cmp(b)));
 

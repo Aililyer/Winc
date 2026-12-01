@@ -824,6 +824,15 @@ fn html_embeds_script_and_style() {
     );
     assert!(tokens.contains(&("color".into(), TokenKind::Property)));
     assert!(tokens.contains(&("#fff".into(), TokenKind::Number)));
+
+    let (tokens, next) = lex(
+        "a.vue",
+        "<a-radio-button value=\"all\">{{ t('pcs.filterAll') }}</a-radio-button>",
+        LineState::Normal,
+    );
+    assert_eq!(next, LineState::Normal);
+    assert!(tokens.contains(&("t".into(), TokenKind::Function)));
+    assert!(tokens.contains(&("'pcs.filterAll'".into(), TokenKind::String)));
 }
 
 /// WXML 中 `<wxs>` 的内容与 `<script>` 一样按脚本着色；HTML 中的 `<wxs>` 只是普通标签。

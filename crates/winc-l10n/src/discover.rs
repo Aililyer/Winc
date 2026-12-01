@@ -8,25 +8,44 @@ use crate::parse::parse_file;
 
 /// 常见的前端多语言目录候选（按优先级排列）。
 const CANDIDATE_DIRS: &[&str] = &[
+    "src/locales/lang",
+    "src/locales/langs",
     "src/locales",
     "src/locale",
-    "src/i18n",
     "src/i18n/locales",
     "src/i18n/lang",
+    "src/i18n/langs",
+    "src/i18n",
     "src/lang",
     "src/langs",
     "src/languages",
+    "src/messages",
     "src/assets/locales",
     "src/assets/i18n",
+    "locales/lang",
+    "locales/langs",
     "locales",
     "locale",
-    "i18n",
     "i18n/locales",
+    "i18n/lang",
+    "i18n",
     "lang",
     "langs",
     "public/locales",
     "app/locales",
     "app/i18n",
+];
+
+/// 回退扫描时跳过的构建/依赖目录名。
+const SKIP_SCAN_DIRS: &[&str] = &[
+    "node_modules",
+    "dist",
+    "build",
+    "out",
+    "target",
+    "vendor",
+    "coverage",
+    "__pycache__",
 ];
 
 /// 支持解析的多语言文件扩展名。
@@ -41,36 +60,88 @@ const MAX_LOCALE_FILE_BYTES: u64 = 4 * 1024 * 1024;
 pub(crate) fn discover_and_load(
     root: &Path,
     explicit_dirs: &[PathBuf],
+    ignored_paths: &[PathBuf],
 ) -> (Vec<PathBuf>, BTreeMap<String, HashMap<String, String>>) {
     let mut dirs = Vec::new();
     for dir in explicit_dirs {
-        if dir.is_dir() && !dirs.contains(dir) {
+        if dir.is_dir() && !is_ignored(dir, ignored_paths) && !dirs.contains(dir) {
             dirs.push(dir.clone());
         }
     }
     if dirs.is_empty() {
         for rel in CANDIDATE_DIRS {
             let candidate = root.join(rel);
-            if candidate.is_dir() && looks_like_locale_dir(&candidate) {
+            if candidate.is_dir()
+                && !is_ignored(&candidate, ignored_paths)
+                && looks_like_locale_dir(&candidate, ignored_paths)
+            {
                 dirs.push(candidate);
             }
         }
     }
+    // 兜底：兼容 monorepo（如 `apps/web-antd/src/locales/langs`）浅层自动发现。
+    if dirs.is_empty() {
+        scan_workspace_for_locale_dirs(root, ignored_paths, 0, &mut dirs);
+    }
 
     let mut locales: BTreeMap<String, HashMap<String, String>> = BTreeMap::new();
     for dir in &dirs {
-        load_locale_dir(dir, &mut locales);
+        load_locale_dir(dir, ignored_paths, &mut locales);
     }
     locales.retain(|_, entries| !entries.is_empty());
     (dirs, locales)
 }
 
-fn looks_like_locale_dir(dir: &Path) -> bool {
+fn scan_workspace_for_locale_dirs(
+    dir: &Path,
+    ignored: &[PathBuf],
+    depth: usize,
+    out: &mut Vec<PathBuf>,
+) {
+    if depth > 4 || out.len() >= 4 {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    let mut subdirs: Vec<PathBuf> = entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_dir())
+        .collect();
+    subdirs.sort();
+
+    for sub in subdirs {
+        let Some(name) = sub.file_name().and_then(|s| s.to_str()) else {
+            continue;
+        };
+        if name.starts_with('.') || SKIP_SCAN_DIRS.contains(&name) || is_ignored(&sub, ignored) {
+            continue;
+        }
+        let lower = name.to_ascii_lowercase();
+        if matches!(
+            lower.as_str(),
+            "locales" | "locale" | "i18n" | "lang" | "langs" | "languages"
+        ) && looks_like_locale_dir(&sub, ignored)
+        {
+            if !out.contains(&sub) {
+                out.push(sub);
+            }
+            continue;
+        }
+        scan_workspace_for_locale_dirs(&sub, ignored, depth + 1, out);
+    }
+}
+
+fn looks_like_locale_dir(dir: &Path, ignored: &[PathBuf]) -> bool {
     let Ok(entries) = fs::read_dir(dir) else {
         return false;
     };
     for entry in entries.flatten() {
         let path = entry.path();
+        if is_ignored(&path, ignored) {
+            continue;
+        }
         if path.is_file()
             && is_locale_file(&path)
             && !is_index_stem(&path)
@@ -80,7 +151,7 @@ fn looks_like_locale_dir(dir: &Path) -> bool {
         }
         if path.is_dir() {
             let name = path.file_name().and_then(|s| s.to_str()).unwrap_or("");
-            if looks_like_locale_name(name) && dir_has_locale_files(&path) {
+            if looks_like_locale_name(name) && dir_has_locale_files(&path, ignored, 0) {
                 return true;
             }
         }
@@ -88,16 +159,39 @@ fn looks_like_locale_dir(dir: &Path) -> bool {
     false
 }
 
-fn dir_has_locale_files(dir: &Path) -> bool {
+fn dir_has_locale_files(dir: &Path, ignored: &[PathBuf], depth: usize) -> bool {
+    if depth > 5 {
+        return false;
+    }
     let Ok(entries) = fs::read_dir(dir) else {
         return false;
     };
-    entries
-        .flatten()
-        .any(|e| e.path().is_file() && is_locale_file(&e.path()))
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if is_ignored(&path, ignored) {
+            continue;
+        }
+        if path.is_file() && is_locale_file(&path) {
+            return true;
+        }
+        if path.is_dir()
+            && path
+                .file_name()
+                .and_then(|s| s.to_str())
+                .is_some_and(|n| !n.starts_with('.'))
+            && dir_has_locale_files(&path, ignored, depth + 1)
+        {
+            return true;
+        }
+    }
+    false
 }
 
-fn load_locale_dir(dir: &Path, locales: &mut BTreeMap<String, HashMap<String, String>>) {
+fn load_locale_dir(
+    dir: &Path,
+    ignored: &[PathBuf],
+    locales: &mut BTreeMap<String, HashMap<String, String>>,
+) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
@@ -105,6 +199,9 @@ fn load_locale_dir(dir: &Path, locales: &mut BTreeMap<String, HashMap<String, St
     paths.sort();
 
     for path in paths {
+        if is_ignored(&path, ignored) {
+            continue;
+        }
         if path.is_file() {
             if !is_locale_file(&path) || is_index_stem(&path) {
                 continue;
@@ -127,12 +224,17 @@ fn load_locale_dir(dir: &Path, locales: &mut BTreeMap<String, HashMap<String, St
                 continue;
             }
             let target = locales.entry(locale_name.to_owned()).or_default();
-            load_nested_locale_dir(&path, "", target);
+            load_nested_locale_dir(&path, "", ignored, target);
         }
     }
 }
 
-fn load_nested_locale_dir(dir: &Path, ns_prefix: &str, target: &mut HashMap<String, String>) {
+fn load_nested_locale_dir(
+    dir: &Path,
+    ns_prefix: &str,
+    ignored: &[PathBuf],
+    target: &mut HashMap<String, String>,
+) {
     let Ok(entries) = fs::read_dir(dir) else {
         return;
     };
@@ -140,6 +242,9 @@ fn load_nested_locale_dir(dir: &Path, ns_prefix: &str, target: &mut HashMap<Stri
     paths.sort();
 
     for path in paths {
+        if is_ignored(&path, ignored) {
+            continue;
+        }
         if path.is_file() {
             if !is_locale_file(&path) {
                 continue;
@@ -178,8 +283,35 @@ fn load_nested_locale_dir(dir: &Path, ns_prefix: &str, target: &mut HashMap<Stri
             } else {
                 format!("{ns_prefix}.{name}")
             };
-            load_nested_locale_dir(&path, &next_prefix, target);
+            load_nested_locale_dir(&path, &next_prefix, ignored, target);
         }
+    }
+}
+
+fn is_ignored(path: &Path, ignored: &[PathBuf]) -> bool {
+    if ignored.is_empty() {
+        return false;
+    }
+    let norm = normalize_path_str(path);
+    ignored.iter().any(|ig| {
+        if path == ig || path.starts_with(ig) {
+            return true;
+        }
+        let ig_norm = normalize_path_str(ig);
+        norm == ig_norm
+            || norm
+                .strip_prefix(&ig_norm)
+                .is_some_and(|rest| rest.starts_with('/'))
+    })
+}
+
+fn normalize_path_str(path: &Path) -> String {
+    let s = path.to_string_lossy().replace('\\', "/");
+    let trimmed = s.trim_end_matches('/');
+    if cfg!(windows) {
+        trimmed.to_ascii_lowercase()
+    } else {
+        trimmed.to_owned()
     }
 }
 

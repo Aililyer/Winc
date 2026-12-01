@@ -190,6 +190,9 @@ pub struct Palette {
 
     /// 终端的 16 色（黑、红、绿、黄、蓝、品红、青、白，再是各自的亮色）。
     pub ansi: [Color; 16],
+    /// 是否启用 VS Code Modern 风格细分语法配色（控制流关键字用装饰器色、`true`/`false`/`null`
+    /// 用关键字色、代码标识符用属性色）。
+    pub vscode_syntax: bool,
 }
 
 /// 差异里一种改动的三层颜色，都是不透明的柔和色，长时间看也不刺眼。
@@ -486,6 +489,7 @@ impl Palette {
             syntax_decorator: t.syntax[7],
             syntax_property: t.syntax[8],
             ansi: t.ansi,
+            vscode_syntax: false,
         }
     }
 }
@@ -563,6 +567,49 @@ impl Palette {
             TokenKind::Deleted => self.error,
             TokenKind::Warning => self.warning,
             TokenKind::Separator => self.text_dim,
+        }
+    }
+
+    /// 按字符上下文返回语法颜色；在 VS Code Modern 主题下进一步细分控制流关键字、布尔/空字面量
+    /// 与代码标识符颜色，贴近 VS Code Dark/Light Modern 实际观感。
+    pub(crate) fn token_color(
+        &self,
+        kind: TokenKind,
+        chars: &[char],
+        token: Option<&winc_syntax::Token>,
+        col: usize,
+        code_idents: bool,
+    ) -> Color {
+        if !self.vscode_syntax {
+            return self.token(kind);
+        }
+        match kind {
+            TokenKind::Keyword => {
+                if let Some(tok) = token
+                    && let Some(slice) = chars.get(tok.start..tok.end.min(chars.len()))
+                    && is_vscode_control_keyword(slice)
+                {
+                    return self.syntax_decorator;
+                }
+                self.syntax_keyword
+            }
+            TokenKind::Builtin => {
+                if let Some(tok) = token
+                    && let Some(slice) = chars.get(tok.start..tok.end.min(chars.len()))
+                {
+                    if is_vscode_lang_constant(slice) {
+                        return self.syntax_keyword;
+                    }
+                    if is_vscode_global_var(slice) {
+                        return self.syntax_property;
+                    }
+                }
+                self.syntax_builtin
+            }
+            TokenKind::Text if code_idents && is_code_identifier_char(chars, col) => {
+                self.syntax_property
+            }
+            _ => self.token(kind),
         }
     }
 
@@ -916,6 +963,68 @@ pub const TRAFFIC_LIGHTS_END: f32 = if cfg!(target_os = "macos") {
 /// 与顶栏上并排的两个图标之间的距离相同：14 宽的图标在 `BUTTON` 宽的按钮里两侧各留 7，
 /// 加上按钮间的 `BUTTON_GAP`，共 16。
 pub const LIGHTS_GAP: f32 = (BUTTON - 14.0) + BUTTON_GAP;
+
+fn eq_chars(slice: &[char], target: &str) -> bool {
+    slice.len() == target.len()
+        && slice
+            .iter()
+            .zip(target.bytes())
+            .all(|(&c, b)| c.is_ascii() && c as u8 == b)
+}
+
+fn is_vscode_control_keyword(slice: &[char]) -> bool {
+    const CONTROL: &[&str] = &[
+        "if", "else", "return", "for", "while", "do", "switch", "case", "break", "continue", "try",
+        "catch", "finally", "throw", "import", "export", "from", "as", "default", "await", "yield",
+        "match", "loop", "elif", "pass", "raise", "with", "goto", "defer",
+    ];
+    CONTROL.iter().any(|kw| eq_chars(slice, kw))
+}
+
+fn is_vscode_lang_constant(slice: &[char]) -> bool {
+    const CONSTANTS: &[&str] = &[
+        "true",
+        "false",
+        "null",
+        "undefined",
+        "NaN",
+        "Infinity",
+        "this",
+        "super",
+        "None",
+        "True",
+        "False",
+        "nil",
+        "self",
+        "Self",
+    ];
+    CONSTANTS.iter().any(|kw| eq_chars(slice, kw))
+}
+
+fn is_vscode_global_var(slice: &[char]) -> bool {
+    const GLOBALS: &[&str] = &["console", "window", "document", "globalThis", "process"];
+    GLOBALS.iter().any(|kw| eq_chars(slice, kw))
+}
+
+fn is_code_identifier_char(chars: &[char], col: usize) -> bool {
+    let Some(&ch) = chars.get(col) else {
+        return false;
+    };
+    if !(ch.is_ascii_alphanumeric() || ch == '_' || ch == '$') {
+        return false;
+    }
+    let mut start = col;
+    while start > 0 {
+        let prev = chars[start - 1];
+        if prev.is_ascii_alphanumeric() || prev == '_' || prev == '$' {
+            start -= 1;
+        } else {
+            break;
+        }
+    }
+    let first = chars[start];
+    first.is_ascii_alphabetic() || first == '_' || first == '$'
+}
 
 #[cfg(test)]
 mod tests;

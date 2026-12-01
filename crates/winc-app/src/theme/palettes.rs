@@ -62,6 +62,7 @@ pub(super) const fn adjust_vscode_dark_modern(palette: Palette) -> Palette {
     Palette {
         sidebar_bg: hex(0x181818),
         current_line: hex(0x282828),
+        vscode_syntax: true,
         ..palette
     }
 }
@@ -122,6 +123,7 @@ pub(super) const fn adjust_vscode_light_modern(palette: Palette) -> Palette {
     Palette {
         sidebar_bg: hex(0xF8F8F8),
         current_line: hex(0xF5F5F5),
+        vscode_syntax: true,
         ..palette
     }
 }

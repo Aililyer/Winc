@@ -1,5 +1,19 @@
-# Vue 单文件组件：按 HTML 着色，`<script>` 的内容按 TypeScript、`<style>` 的内容按 SCSS。
+# Vue 单文件组件：按 HTML 着色，`<script>` 与模板中的 `{{ ... }}` 按 TypeScript、`<style>` 按 SCSS。
 language vue
 name Vue
 extends html
 extensions vue
+
+mode text replace
+  /<!--/                                       comment push comment
+  /<!\[CDATA\[/                                string push cdata
+  /<![A-Za-z]+/                                decorator lead 1 push declaration
+  /<\?[A-Za-z][A-Za-z0-9:._-]*/                decorator lead 1 push tag
+  /<(?i:script)\b/                             tag lead 1 push script-tag
+  /<(?i:style)\b/                              tag lead 1 push style-tag
+  /<\/[A-Za-z][A-Za-z0-9:._-]*/                tag lead 2 push tag
+  /<[A-Za-z][A-Za-z0-9:._-]*/                  tag lead 1 push tag
+  /\{\{/                                       text embed typescript delim "" "}}" delim-code
+  /\}\}/                                       text
+  @entities
+  /[^<&{}]+/                                   text
