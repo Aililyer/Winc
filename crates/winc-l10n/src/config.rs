@@ -240,11 +240,19 @@ fn extract_json_string_array(text: &str, key: &str) -> Option<Vec<String>> {
             let start = pos;
             while pos < bytes.len() {
                 if bytes[pos] == b'\\' {
-                    pos = (pos + 2).min(bytes.len());
+                    pos += 1;
+                    if pos < bytes.len() {
+                        pos += 1;
+                        while pos < bytes.len() && (bytes[pos] & 0b1100_0000) == 0b1000_0000 {
+                            pos += 1;
+                        }
+                    }
                     continue;
                 }
                 if bytes[pos] == quote {
-                    out.push(crate::parse::unescape_string(&rest[start..pos]));
+                    if let Some(raw) = rest.get(start..pos) {
+                        out.push(crate::parse::unescape_string(raw));
+                    }
                     pos += 1;
                     break;
                 }

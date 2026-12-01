@@ -60,7 +60,13 @@ pub fn scan_line(line: &str, function_names: &[String], out: &mut Vec<CallMatch>
             let b = bytes[pos];
             if b == b'\\' {
                 has_escape = true;
-                pos = (pos + 2).min(bytes.len());
+                pos += 1;
+                if pos < bytes.len() {
+                    pos += 1;
+                    while pos < bytes.len() && (bytes[pos] & 0b1100_0000) == 0b1000_0000 {
+                        pos += 1;
+                    }
+                }
                 continue;
             }
             if quote == b'`' && b == b'$' && bytes.get(pos + 1) == Some(&b'{') {
@@ -90,7 +96,9 @@ pub fn scan_line(line: &str, function_names: &[String], out: &mut Vec<CallMatch>
             continue;
         }
 
-        let raw_key = &line[content_start..end_quote];
+        let Some(raw_key) = line.get(content_start..end_quote) else {
+            continue;
+        };
         let key = if has_escape {
             unescape_string(raw_key)
         } else {
@@ -101,8 +109,13 @@ pub fn scan_line(line: &str, function_names: &[String], out: &mut Vec<CallMatch>
         }
 
         let lit_end = end_quote + 1;
-        let char_start = line[..arg_start].chars().count();
-        let char_len = line[arg_start..lit_end].chars().count();
+        let (Some(before_lit), Some(lit_str)) =
+            (line.get(..arg_start), line.get(arg_start..lit_end))
+        else {
+            continue;
+        };
+        let char_start = before_lit.chars().count();
+        let char_len = lit_str.chars().count();
         out.push(CallMatch {
             byte_range: arg_start..lit_end,
             char_range: char_start..char_start + char_len,
